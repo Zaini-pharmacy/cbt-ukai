@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="CBT UKAI Apoteker" />
+  <title>CBT UKAI / UKOMNAS Apoteker (Lengkap)</title>
+  <link id="pwa-manifest" rel="manifest" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-light: #ccfbf1;
+      --accent: #0284c7;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+    header {
+      background: linear-gradient(135deg, #0f766e, #0d9488);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      background: rgba(255,255,255,0.2);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+    }
+    .brand h1 { font-size: 17px; font-weight: 700; }
+    .brand p { font-size: 12px; opacity: 0.9; }
+
+    .nav-tabs { display: flex; gap: 6px; background: rgba(0,0,0,0.18); padding: 4px; border-radius: 10px; flex-wrap: wrap; }
+    .nav-tab {
+      border: none;
+      background: transparent;
+      color: rgba(255,255,255,0.88);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .nav-tab.active { background: #fff; color: var(--primary-dark); box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+    .nav-tab:hover:not(.active) { background: rgba(255,255,255,0.12); }
+
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    .btn-ghost {
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: #fff;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.26); }
+
+    main { max-width: 1340px; width: 100%; margin: 18px auto; padding: 0 16px 40px; flex: 1; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .card-title { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 960px) { .grid-4, .grid-3 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) { .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+
+    label.field-label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.3px; }
+    select, input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-secondary:hover { background: #e2e8f0; }
+    .btn-warn { background: var(--warn); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; }
+
+    .domain-box { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--surface-2); margin-bottom: 10px; }
+    .domain-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; }
+    .domain-header h4 { font-size: 14px; color: var(--primary-dark); }
+    .topic-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 170px; overflow-y: auto; padding: 2px; }
+    .chip {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      transition: 0.15s;
+    }
+    .chip.selected { background: var(--primary-light); border-color: var(--primary); color: var(--primary-dark); font-weight: 600; }
+
+    .cbt-layout { display: grid; grid-template-columns: 1fr 310px; gap: 16px; align-items: start; }
+    @media (max-width: 960px) { .cbt-layout { grid-template-columns: 1fr; } }
+
+    .exam-topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 14px;
+    }
+    .timer-pill {
+      background: #0f172a; color: #38bdf8; font-family: monospace; font-size: 18px; font-weight: 700;
+      padding: 6px 14px; border-radius: 8px; letter-spacing: 1px;
+    }
+    .timer-pill.urgent { background: var(--danger); color: #fff; animation: pulse 1s infinite; }
+    @keyframes pulse { 50% { opacity: 0.75; } }
+
+    .question-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .badge {
+      font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 6px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .badge-teal { background: var(--primary-light); border-color: #99f6e4; color: var(--primary-dark); }
+    .vignette { font-size: 15px; line-height: 1.65; color: var(--text); margin-bottom: 16px; white-space: pre-line; }
+
+    .options-list { display: flex; flex-direction: column; gap: 9px; }
+    .option-item {
+      display: flex; align-items: flex-start; gap: 11px;
+      border: 1.5px solid var(--border); border-radius: 10px; padding: 11px 14px;
+      cursor: pointer; background: #fff; transition: 0.15s;
+    }
+    .option-item:hover { border-color: var(--primary); background: #f0fdfa; }
+    .option-item.selected { border-color: var(--primary); background: var(--primary-light); }
+    .option-letter {
+      width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0;
+    }
+    .option-item.selected .option-letter { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .option-text { font-size: 14px; line-height: 1.45; padding-top: 3px; }
+
+    .nav-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-height: 320px; overflow-y: auto; }
+    .nav-num {
+      padding: 8px 0; border-radius: 7px; border: 1px solid var(--border); background: #fff;
+      font-size: 13px; font-weight: 700; cursor: pointer; text-align: center;
+    }
+    .nav-num.answered { background: var(--success-bg); border-color: var(--success); color: #14532d; }
+    .nav-num.flagged { background: var(--warn-bg); border-color: var(--warn); color: #78350f; }
+    .nav-num.current { outline: 2.5px solid var(--accent); }
+
+    .calc-panel {
+      background: #0f172a; color: #f8fafc; border-radius: 12px; padding: 12px; margin-top: 12px;
+      border: 1px solid #334155;
+    }
+    .calc-display {
+      width: 100%; background: #1e293b; color: #38bdf8; border: 1px solid #334155;
+      border-radius: 8px; padding: 10px; font-family: monospace; font-size: 18px; text-align: right; margin-bottom: 8px;
+    }
+    .calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .calc-key {
+      padding: 9px 0; border-radius: 7px; border: none; background: #334155; color: #fff;
+      font-weight: 700; font-size: 14px; cursor: pointer;
+    }
+    .calc-key:hover { background: #475569; }
+    .calc-key.op { background: #0284c7; }
+    .calc-key.eq { background: #0f766e; }
+    .calc-key.clr { background: #dc2626; }
+
+    .review-layout { display: grid; grid-template-columns: 1fr 380px; gap: 16px; align-items: start; }
+    @media (max-width: 1024px) { .review-layout { grid-template-columns: 1fr; } }
+    .sticky-hacep { position: sticky; top: 76px; }
+
+    .opt-review { padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 7px; font-size: 13.5px; }
+    .opt-review.correct { background: var(--success-bg); border-color: var(--success); }
+    .opt-review.wrong-user { background: var(--danger-bg); border-color: var(--danger); }
+    .distractor-note { font-size: 12.5px; color: var(--muted); margin-top: 4px; padding-left: 10px; border-left: 2px solid var(--border); }
+
+    .calc-box { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 12px; margin-top: 12px; font-size: 13.5px; line-height: 1.55; }
+    .hacep-section { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed var(--border); }
+    .hacep-section:last-child { border-bottom: none; margin-bottom: 0; }
+    .hacep-label { font-size: 11px; font-weight: 800; color: var(--primary-dark); text-transform: uppercase; margin-bottom: 3px; }
+    .hacep-val { font-size: 13.5px; line-height: 1.5; color: var(--text); }
+
+    .flashcard-wrap { perspective: 1000px; max-width: 680px; margin: 16px auto; }
+    .flashcard {
+      background: #fff; border: 2px solid var(--primary); border-radius: 16px; padding: 28px 24px;
+      min-height: 290px; box-shadow: var(--shadow); cursor: pointer; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .flashcard.flipped { background: #f0fdfa; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: none; align-items: center; justify-content: center; z-index: 60; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: #fff; border-radius: 14px; max-width: 620px; width: 100%; padding: 20px; max-height: 88vh; overflow-y: auto; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-badge">UKAI / UKOMNAS</span>
+    <div>
+      <h1>Platform CBT Apoteker Indonesia</h1>
+      <p>Full Blueprint • Antidotum, Eksipien & Evaluasi Sediaan • HACEP 2-Panel</p>
+    </div>
+  </div>
+
+  <div class="nav-tabs" role="tablist">
+    <button class="nav-tab active" data-tab="tab-cbt">1. Simulasi CBT</button>
+    <button class="nav-tab" data-tab="tab-hacep">2. HACEP (Hafalan Cepat)</button>
+    <button class="nav-tab" data-tab="tab-qa">3. Latihan Tanya Jawab</button>
+  </div>
+
+  <div class="header-actions">
+    <button class="btn-ghost" id="btn-open-upload">📁 Upload Materi</button>
+    <button class="btn-ghost" id="btn-reset-history" title="Hapus riwayat soal yang sudah dikerjakan">🔄 Reset Riwayat</button>
+  </div>
+</header>
+
+<main>
+  <!-- ==================== TAB 1: SIMULASI CBT ==================== -->
+  <section id="tab-cbt" class="tab-panel active">
+    <div id="cbt-setup" class="card">
+      <div class="card-title">
+        <span>⚙️ Pengaturan Sesi Simulasi CBT UKAI</span>
+        <span class="badge badge-teal" id="history-counter">Riwayat Dikerjakan: 0 Soal</span>
+      </div>
+
+      <div class="grid-4" style="margin-bottom: 14px;">
+        <div>
+          <label class="field-label">Jumlah Soal (5-100)</label>
+          <input type="number" id="cfg-count" min="5" max="100" value="15" />
+        </div>
+        <div>
+          <label class="field-label">Tingkat Kesulitan</label>
+          <select id="cfg-diff">
+            <option value="campuran" selected>Campuran (Bertingkat)</option>
+            <option value="gampang">Gampang (Dasar)</option>
+            <option value="sedang">Sedang (Standar UKAI)</option>
+            <option value="sulit">Sulit (Kasus Kompleks)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">Tipe Soal</label>
+          <select id="cfg-type">
+            <option value="campuran" selected>Campuran (Hitungan & Nonhitungan)</option>
+            <option value="nonhitungan">Nonhitungan (Kasus Klinis/Regulasi)</option>
+            <option value="hitungan">Hitungan Farmasi</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">Timer Ujian (1 Menit/Soal)</label>
+          <select id="cfg-timer">
+            <option value="on" selected>Aktif</option>
+            <option value="off">Nonaktif (Bebas Waktu)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 14px;">
+        <div>
+          <label class="field-label">Sumber Referensi Soal</label>
+          <select id="cfg-source">
+            <option value="all" selected>Kombinasi (Blueprint Internal + Materi Upload)</option>
+            <option value="internal">Referensi Blueprint & Guideline Klinis</option>
+            <option value="uploaded">Hanya dari Materi yang Diunggah</option>
+          </select>
+        </div>
+        <div style="display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" id="btn-select-all-topics">Pilih Semua Materi</button>
+          <button class="btn btn-secondary btn-sm" id="btn-clear-topics">Kosongkan Pilihan</button>
+          <button class="btn btn-secondary btn-sm" id="btn-select-special">Antidotum, Eksipien & Evaluasi</button>
+        </div>
+      </div>
+
+      <div id="blueprint-container"></div>
+
+      <div style="margin-top: 16px; display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" id="btn-start-cbt" style="padding: 12px 24px; font-size: 15px;">🚀 Mulai Ujian CBT</button>
+      </div>
+    </div>
+
+    <div id="cbt-exam" class="hidden">
+      <div class="exam-topbar">
+        <div>
+          <strong id="exam-progress-text">Soal 1 dari 15</strong>
+          <span class="badge" id="exam-mode-badge" style="margin-left:8px;">Standar UKAI</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <button class="btn btn-secondary btn-sm" id="btn-toggle-calc">🧮 Kalkulator CBT</button>
+          <div class="timer-pill" id="exam-timer">15:00</div>
+          <button class="btn btn-danger btn-sm" id="btn-submit-exam">Selesai & Submit</button>
+        </div>
+      </div>
+
+      <div class="cbt-layout">
+        <div class="card">
+          <div class="question-meta">
+            <span class="badge badge-teal" id="q-domain">Domain</span>
+            <span class="badge" id="q-topic">Submateri</span>
+            <span class="badge" id="q-diff">Tingkat</span>
+            <span class="badge" id="q-kind">Tipe</span>
+          </div>
+          <div class="vignette" id="q-vignette"></div>
+          <div class="options-list" id="q-options"></div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:18px; flex-wrap:wrap; gap:8px;">
+            <button class="btn btn-secondary" id="btn-prev-q">⬅️ Sebelumnya</button>
+            <button class="btn btn-warn" id="btn-flag-q">🚩 Ragu-ragu</button>
+            <button class="btn btn-primary" id="btn-next-q">Berikutnya ➡️</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span>Navigasi Nomor Soal</span>
+              <span style="font-size:12px; color:var(--muted);" id="answered-stat">0/15 dijawab</span>
+            </div>
+            <div class="nav-grid" id="exam-nav-grid"></div>
+          </div>
+
+          <div class="calc-panel hidden" id="cbt-calculator">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span style="font-size:12px; font-weight:700; color:#94a3b8;">KALKULATOR ILMIAH CBT</span>
+              <button class="btn btn-sm" style="background:#334155; color:#fff; padding:2px 8px;" id="btn-close-calc">x</button>
+            </div>
+            <input type="text" class="calc-display" id="calc-screen" readonly value="0" />
+            <div class="calc-keys">
+              <button class="calc-key clr" data-k="C">C</button>
+              <button class="calc-key" data-k="(">(</button>
+              <button class="calc-key" data-k=")">)</button>
+              <button class="calc-key op" data-k="/">/</button>
+              <button class="calc-key" data-k="7">7</button>
+              <button class="calc-key" data-k="8">8</button>
+              <button class="calc-key" data-k="9">9</button>
+              <button class="calc-key op" data-k="*">x</button>
+              <button class="calc-key" data-k="4">4</button>
+              <button class="calc-key" data-k="5">5</button>
+              <button class="calc-key" data-k="6">6</button>
+              <button class="calc-key op" data-k="-">-</button>
+              <button class="calc-key" data-k="1">1</button>
+              <button class="calc-key" data-k="2">2</button>
+              <button class="calc-key" data-k="3">3</button>
+              <button class="calc-key op" data-k="+">+</button>
+              <button class="calc-key" data-k="0">0</button>
+              <button class="calc-key" data-k=".">.</button>
+              <button class="calc-key" data-k="DEL">DEL</button>
+              <button class="calc-key eq" data-k="=">=</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="cbt-review" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>📊 Hasil Evaluasi & Diagnosis Kompetensi UKAI</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="btn-quick-restart">🔁 Mulai Sesi Baru (Quick Restart)</button>
+            <button class="btn btn-secondary btn-sm" id="btn-retry-same">Ulangi Paket Ini</button>
+          </div>
+        </div>
+        <div class="grid-4" id="score-summary-cards"></div>
+        <div style="margin-top:14px;">
+          <label class="field-label">Identifikasi Area Kelemahan Berdasarkan Aspek Kompetensi</label>
+          <div id="diagnostic-breakdown" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+        </div>
+      </div>
+
+      <div class="review-layout">
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span>Pilih Nomor Soal untuk Pembahasan & HACEP</span>
+              <span style="font-size:12px; color:var(--muted);">Klik nomor untuk sinkronisasi panel HACEP kanan</span>
+            </div>
+            <div class="nav-grid" id="review-nav-grid" style="grid-template-columns: repeat(10, 1fr);"></div>
+          </div>
+          <div class="card" id="review-detail-card"></div>
+        </div>
+
+        <div class="card sticky-hacep" id="review-hacep-panel" style="border: 2px solid var(--primary);">
+          <div class="card-title">
+            <span>⚡ Panel HACEP (Tersinkron Soal)</span>
+            <span class="badge badge-teal" id="sync-hacep-tag">Konsep</span>
+          </div>
+          <div id="sync-hacep-body"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: HACEP UTAMA ==================== -->
+  <section id="tab-hacep" class="tab-panel">
+    <div class="card">
+      <div class="card-title">
+        <span>⚡ HACEP — Hafalan Cepat Apoteker (Flashcard 2 Sisi)</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <select id="hacep-filter-domain" style="width:auto;">
+            <option value="priority">Prioritas Materi Belum Dikuasai</option>
+            <option value="all">Semua Materi Blueprint</option>
+            <option value="Farmakoterapi & Farmasi Klinis">Farmakoterapi & Farmasi Klinis</option>
+            <option value="Pharmaceutical Science">Pharmaceutical Science</option>
+            <option value="Science & Basic Pharmacy Application">Science & Basic Pharmacy Application</option>
+            <option value="Uploaded">Materi Upload Pengguna</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" id="btn-hacep-shuffle">🔀 Acak Kartu</button>
+        </div>
+      </div>
+
+      <div class="flashcard-wrap">
+        <div class="flashcard" id="hacep-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="badge badge-teal" id="hc-topic">Topik</span>
+            <span class="badge" id="hc-status">Status Penguasaan</span>
+          </div>
+          <div id="hc-content" style="margin: 20px 0; font-size: 16px; line-height: 1.6;"></div>
+          <div style="font-size:12px; color:var(--muted); text-align:center;">Klik kartu untuk membalik (Pertanyaan <-> Ringkasan HACEP)</div>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-secondary" id="btn-hc-prev">⬅️ Kartu Sebelumnya</button>
+        <button class="btn btn-danger" id="btn-hc-weak">❗ Tandai Belum Hafal (Prioritaskan)</button>
+        <button class="btn btn-primary" id="btn-hc-mastered">✅ Sudah Dikuasai</button>
+        <button class="btn btn-secondary" id="btn-hc-next">Kartu Berikutnya ➡️</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: LATIHAN TANYA JAWAB ==================== -->
+  <section id="tab-qa" class="tab-panel">
+    <div class="card" style="max-width: 860px; margin: 0 auto;">
+      <div class="card-title">
+        <span>🎯 Latihan Tanya Jawab Interaktif (Adaptif)</span>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span class="badge badge-teal" id="qa-level-badge">Level Adaptif: Sedang</span>
+          <span class="badge" id="qa-streak-badge">Streak Benar: 0</span>
+        </div>
+      </div>
+      <div id="qa-box"></div>
+    </div>
+  </section>
+</main>
+
+<!-- ==================== MODAL UPLOAD MATERI ==================== -->
+<div class="modal-backdrop" id="upload-modal">
+  <div class="modal-box">
+    <div class="card-title">
+      <span>📁 Unggah Materi Belajar (PDF, PPTX, DOCX, XLSX, TXT)</span>
+      <button class="btn btn-secondary btn-sm" id="btn-close-upload">x</button>
+    </div>
+    <p style="font-size:13px; color:var(--muted); margin-bottom:12px; line-height:1.5;">
+      Unggah catatan kuliah, slide tutor, atau rangkuman guideline. Sistem akan mengekstrak poin klinis, angka dosis/parameter lab, serta membuat soal dan kartu HACEP otomatis dari berkas Anda.
+    </p>
+    <input type="file" id="material-file-input" multiple accept=".pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.txt" style="margin-bottom:12px;" />
+    <div id="upload-status" style="font-size:13px; color:var(--primary-dark); margin-bottom:12px;"></div>
+    <div id="uploaded-files-list" style="display:flex; flex-direction:column; gap:6px; margin-bottom:14px;"></div>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn btn-danger btn-sm" id="btn-clear-uploads">Hapus Semua Materi Upload</button>
+      <button class="btn btn-primary btn-sm" id="btn-done-upload">Selesai</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function initPWA() {
+  const manifest = {
+    name: "CBT UKAI / UKOMNAS Apoteker",
+    short_name: "CBT UKAI",
+    start_url: "./",
+    display: "standalone",
+    background_color: "#f1f5f9",
+    theme_color: "#0f766e",
+    icons: [{
+      src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='24' fill='%230f766e'/%3E%3Ctext x='64' y='78' font-size='44' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'%3ERx%3C/text%3E%3C/svg%3E",
+      sizes: "128x128",
+      type: "image/svg+xml"
+    }]
+  };
+  const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+  document.getElementById("pwa-manifest").setAttribute("href", URL.createObjectURL(blob));
+})();
+
+const BLUEPRINT = {
+  "Farmakoterapi & Farmasi Klinis": [
+    "Acute Kidney Injury (AKI)", "Drug-Induced Kidney Disease (DIKD)", "Benign Prostatic Hyperplasia (BPH)",
+    "Hiperlipidemia & Dislipidemia", "Hipertrigliseridemia", "Hipertensi", "Asma", "PPOK",
+    "Mekanisme & Penggolongan Antibiotik", "Infeksi Sistem Saraf Pusat & Meningitis", "Demam Tifoid",
+    "ISPA & ISPB", "Tuberkulosis (TB)", "Infeksi Saluran Kemih (ISK)", "Infeksi Menular Seksual (IMS)",
+    "Infeksi Jamur", "HIV/AIDS", "Infeksi Cacing & Parasit", "Toksoplasmosis", "Malaria",
+    "Infeksi Kulit", "Vaksin & Imunisasi", "Diare", "Gout", "Rheumatoid Arthritis",
+    "Osteoporosis", "Osteoarthritis", "Penyakit Jantung Koroner (CAD / CCS / ACS)",
+    "Gagal Jantung Kongestif", "Syok", "Aritmia", "Anemia", "Antiplatelet, Antikoagulan & Fibrinolitik",
+    "Stroke", "Glaukoma", "Antidotum & Toksikologi Klinik"
+  ],
+  "Pharmaceutical Science": [
+    "Sediaan Solid", "Sediaan Semisolid", "Sediaan Liquid", "Sediaan Steril", "Sediaan Sitotoksik",
+    "Eksipien Sediaan Farmasi", "Evaluasi Sediaan Farmasi", "Farmasi Bahan Alam", "CPOB",
+    "Metode Analisis & Kimia Farmasi", "Validasi Metode Analisis", "Stabilitas & Pengujian Mutu"
+  ],
+  "Science & Basic Pharmacy Application": [
+    "Farmakokinetika Klinik", "Keuangan Apotek", "Manajemen Pengadaan",
+    "Pengendalian Inventori Farmasi", "Farmakoekonomi", "Farmakoepidemiologi",
+    "Swamedikasi", "Ilmu Resep & Compounding", "Kode Etik Farmasi", "Regulasi Kefarmasian"
+  ]
+};
+
+const QUESTION_BANK = [{"id": "AKI-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Acute Kidney Injury (AKI)", "diff": "sedang", "kind": "nonhitungan", "aspect": "Interpretasi Kasus", "vignette": "Seorang laki-laki usia 68 tahun pascaoperasi vaskular mayor mengalami kenaikan SCr dari 1,1 mg/dL menjadi 2,4 mg/dL dalam 48 jam disertai oliguria (0,35 mL/kgBB/jam selama 14 jam). Urinalisis menunjukkan granular casts, FENa 2,6%, dan natrium urin 52 mEq/L. Klasifikasi etiologi dan stadium AKI menurut KDIGO adalah...", "options": ["Prerenal AKI stadium 1", "Intrinsic AKI stadium 2", "Postrenal AKI stadium 2", "Intrinsic AKI stadium 3", "Functional AKI stadium 1"], "answer": 1, "distractors": ["Prerenal memiliki FENa <1% dan kenaikan SCr 2,18x masuk stadium 2.", "Benar: Kenaikan SCr 2,18x basal (Stadium 2 KDIGO) dengan FENa >2% dan granular casts khas ATN (Intrinsic AKI).", "Postrenal berkaitan dengan obstruksi saluran kemih tanpa granular casts ATN.", "Stadium 3 memerlukan kenaikan SCr >=3,0x basal atau >=4,0 mg/dL.", "Functional AKI memiliki profil lab menyerupai prerenal (FENa <1%)."], "hacep": {"ringkasan": "KDIGO: Stage 1 (SCr 1,5-1,9x atau +>=0,3 mg/dL/48 jam), Stage 2 (2,0-2,9x), Stage 3 (>=3,0x atau >=4,0 mg/dL). Prerenal: FENa <1%, Na urin <20; Intrinsic (ATN): FENa >2%, Na urin >40.", "mekanisme": "Iskemia tubulus proksimal merusak epitel sehingga reabsorpsi Na terganggu.", "dosis": "Loading dose tetap 100%; maintenance dose disesuaikan saat klirens <10-15 mL/menit.", "eso": "Hiperkalemia, asidosis metabolik, overload cairan.", "ki": "Hentikan NSAID, ACEi/ARB, aminoglikosida, dan zat kontras.", "rumus": "FENa (%) = (Na urin x Cr plasma) / (Na plasma x Cr urin) x 100%", "poin": "Indikasi RRT darurat: AEIOU (Acidosis pH <7,2, Electrolyte/hiperkalemia, Intoxication, Overload cairan, Uremia)."}}, {"id": "DIKD-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Drug-Induced Kidney Disease (DIKD)", "diff": "sedang", "kind": "nonhitungan", "aspect": "Pemahaman Penyakit", "vignette": "Seorang pria 54 tahun mendapat seftriakson dan omeprazol selama 9 hari lalu mengalami demam, ruam makulopapular, dan artralgia. Lab menunjukkan SCr naik dari 0,9 menjadi 2,1 mg/dL, piuria steril, serta eosinofiluria. Mekanisme nefrotoksisitas yang mendasari kondisi tersebut adalah...", "options": ["Presipitasi kristal pada lumen tubulus", "Konstriksi arteriol aferen akibat inhibisi prostaglandin", "Reaksi hipersensitivitas pada interstitium ginjal", "Toksisitas mitokondria sel tubulus proksimal", "Vaskulitis trombotik kapiler glomerulus"], "answer": 2, "distractors": ["Presipitasi kristal khas pada asiklovir, metotreksat, atau sulfonamid.", "Inhibisi prostaglandin adalah mekanisme hemodinamik NSAID.", "Benar: Trias demam, ruam, artralgia + eosinofiluria adalah ciri klasik Acute Interstitial Nephritis (AIN) akibat beta-laktam/PPI.", "Toksisitas langsung sel epitel tubulus adalah mekanisme ATN (aminoglikosida/cisplatin).", "Vaskulitis/TMA berkaitan dengan gemcitabine atau siklosporin."], "hacep": {"ringkasan": "Klasifikasi DIKD: DI-AKI (<=7 hari), DI-AKD (8 hari-3 bulan), DI-CKD (>3 bulan). Tatalaksana utama: dechallenge (hentikan obat pemicu).", "mekanisme": "AIN dimediasi reaksi hipersensitivitas tipe IV/II terhadap hapten obat di stroma ginjal (PPI, beta-laktam, sulfonamid, NSAID).", "dosis": "Pertimbangkan prednisolon jika fungsi ginjal tidak membaik setelah penghentian obat pada AIN.", "eso": "Demam, ruam, artralgia, eosinofiluria.", "ki": "Re-exposure agen pemicu.", "rumus": "Kristaluria diterapi dengan hidrasi adekuat + alkalinisasi urin (Na bikarbonat IV).", "poin": "ATN = muddy brown granular casts; AIN = eosinofiluria; Kristaluria = kristal obat spesifik."}}, {"id": "BPH-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Benign Prostatic Hyperplasia (BPH)", "diff": "sedang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang pria 67 tahun mengeluh pancaran urin melemah, hesitancy, dan nokturia 3x/malam (skor AUA 16). USG transrektal menunjukkan volume prostat 52 gram, PSA 2,6 ng/mL, dan PVR 60 mL. Regimen kombinasi yang paling tepat untuk meredakan gejala sekaligus mengecilkan prostat adalah...", "options": ["Tamsulosin dan solifenasin", "Doksazosin dan tadalafil", "Tamsulosin dan dutasterid", "Finasterid dan mirabegron", "Silodosin dan oksibutinin"], "answer": 2, "distractors": ["Solifenasin untuk gejala storage/OAB dominan, tidak mengecilkan prostat >40 g.", "Kombinasi alpha1-blocker non-selektif + PDE5i berisiko hipotensi simtomatik.", "Benar: Skor AUA >=8 dengan prostat >40 g dan PSA >=1,4 ng/mL memerlukan kombinasi alpha1-blocker + 5-ARI.", "Finasterid butuh 3-6 bulan untuk berefek sehingga perlu alpha1-blocker untuk gejala obstruktif cepat.", "Oksibutinin berisiko memperberat retensi urin pada gejala obstruktif dominan."], "hacep": {"ringkasan": "AUA <=7: watchful waiting; AUA >=8 + prostat <=40 g -> alpha1-blocker; prostat >40 g & PSA >=1,4 -> 5-ARI atau kombinasi.", "mekanisme": "alpha1A-blocker merelaksasi otot polos stroma; 5-ARI menghambat 5alpha-reduktase (testosteron -> DHT).", "dosis": "Tamsulosin 0,4 mg 1x1; Dutasterid 0,5 mg 1x1; Finasterid 5 mg 1x1.", "eso": "Tamsulosin: ejakulasi retrograd, IFIS. 5-ARI: penurunan libido, ginekomastia.", "ki": "Tadalafil kontraindikasi absolut dengan nitrat; antimuskarinik hindari bila PVR tinggi.", "rumus": "5-ARI menurunkan kadar PSA serum ~50% setelah 6 bulan.", "poin": "Target keberhasilan terapi: penurunan skor AUA minimal 3 poin."}}, {"id": "LIP-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Hiperlipidemia & Dislipidemia", "diff": "sedang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang pria 58 tahun dengan riwayat infark miokard 3 bulan lalu memiliki LDL-C 148 mg/dL, HDL-C 42 mg/dL, dan trigliserida 165 mg/dL. Regimen statin intensitas tinggi yang paling tepat direkomendasikan untuk pencegahan sekunder adalah...", "options": ["Simvastatin 40 mg sekali sehari", "Pravastatin 40 mg sekali sehari", "Atorvastatin 40 mg sekali sehari", "Rosuvastatin 5 mg sekali sehari", "Fluvastatin 80 mg sekali sehari"], "answer": 2, "distractors": ["Simvastatin 40 mg termasuk intensitas sedang (dan dosis 80 mg dihindari karena risiko miopati).", "Pravastatin 40 mg termasuk intensitas sedang.", "Benar: High-intensity statin meliputi Atorvastatin 40-80 mg atau Rosuvastatin 20-40 mg (menurunkan LDL >=50%).", "Rosuvastatin 5 mg termasuk intensitas sedang.", "Fluvastatin 80 mg termasuk intensitas sedang."], "hacep": {"ringkasan": "High-intensity statin (turunkan LDL >=50%): Atorvastatin 40-80 mg, Rosuvastatin 20-40 mg. Bila target belum tercapai -> tambah Ezetimibe 10 mg -> PCSK9i.", "mekanisme": "Inhibisi kompetitif HMG-CoA reduktase di hepatosit -> meningkatkan ekspresi reseptor LDL.", "dosis": "Simvastatin diminum malam hari (waktu paruh pendek); Atorvastatin/Rosuvastatin kapan saja.", "eso": "Miopati/rabdomiolisis (pantau CK), peningkatan transaminase hati.", "ki": "Kehamilan, menyusui, penyakit hati aktif.", "rumus": "LDL (Friedewald, bila TG <400) = TC - HDL - (TG / 5).", "poin": "Gemfibrozil meningkatkan risiko miopati berat bila dikombinasi dengan statin; gunakan fenofibrat jika perlu kombinasi."}}, {"id": "HTG-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Hipertrigliseridemia", "diff": "sedang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang pasien laki-laki 49 tahun datang dengan hasil profil lipid: trigliserida puasa 640 mg/dL, LDL-C 118 mg/dL, dan HDL-C 36 mg/dL. Terapi lini pertama yang diprioritaskan untuk mencegah risiko pankreatitis akut pada pasien adalah...", "options": ["Atorvastatin 20 mg", "Fenofibrat 160 mg", "Ezetimibe 10 mg", "Kolestiramin 4 g", "Niasin lepas lambat 500 mg"], "answer": 1, "distractors": ["Statin terutama menurunkan LDL; pada TG >=500 mg/dL prioritas utama adalah menurunkan TG dengan fibrat.", "Benar: Trigliserida >=500 mg/dL berisiko tinggi memicu pankreatitis akut sehingga fibrat (fenofibrat) menjadi lini pertama.", "Ezetimibe menghambat absorpsi kolesterol usus (penurunan TG minimal).", "Resin asam empedu (kolestiramin) justru dapat meningkatkan kadar trigliserida.", "Niasin bukan lini pertama karena profil efek samping flushing dan hiperglikemia."], "hacep": {"ringkasan": "TG >=500 mg/dL -> prioritas cegah pankreatitis akut dengan Fibrat (Fenofibrat) atau Omega-3 dosis tinggi (icosapent ethyl).", "mekanisme": "Agonis PPAR-alpha -> meningkatkan aktivitas lipoprotein lipase (LPL) dan oksidasi asam lemak.", "dosis": "Fenofibrat 145-160 mg sekali sehari; Gemfibrozil 600 mg 2x1 (30 menit sebelum makan).", "eso": "Batu empedu (kolelitiasis), miopati, peningkatan SCr reversibel.", "ki": "Gangguan ginjal berat, penyakit kandung empedu.", "rumus": "Batas risiko pankreatitis akut: TG >=500 mg/dL.", "poin": "Bile acid sequestrant (kolestiramin) dikontraindikasikan pada hipertrigliseridemia berat."}}, {"id": "HT-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Hipertensi", "diff": "sedang", "kind": "nonhitungan", "aspect": "Kontraindikasi & Keamanan", "vignette": "Seorang perempuan 31 tahun dengan hipertensi kronis merencanakan kehamilan dalam 2 bulan. Saat ini pasien mengonsumsi lisinopril 10 mg dengan TD 124/78 mmHg. Rekomendasi terapi yang paling tepat adalah...", "options": ["Lanjutkan lisinopril hingga terlambat haid", "Ganti dengan valsartan 80 mg", "Ganti dengan labetalol atau nifedipin ER", "Turunkan lisinopril menjadi 5 mg", "Ganti dengan aliskiren 150 mg"], "answer": 2, "distractors": ["ACEi bersifat fetotoksik sejak trimester pertama dan harus diganti sebelum konsepsi.", "ARB memiliki efek teratogenik yang sama dengan ACEi.", "Benar: Labetalol, nifedipin lepas lambat, atau metildopa aman untuk perencanaan dan masa kehamilan.", "Pengurangan dosis tidak menghilangkan risiko malformasi ginjal janin.", "Aliskiren dikontraindikasikan pada kehamilan."], "hacep": {"ringkasan": "Aman hamil: LA-NI-ME (Labetalol, Nifedipin ER, Metildopa). Kontraindikasi: ACEi, ARB, Aliskiren, Spironolakton.", "mekanisme": "Blokade RAAS janin memicu oligohidramnion, anuria neonatal, dan hipoplasia paru.", "dosis": "Nifedipin ER 30-60 mg/hari; Metildopa 250-500 mg 2-3x/hari.", "eso": "Metildopa: sedasi, anemia hemolitik Coombs (+); Nifedipin: edema perifer.", "ki": "ACEi/ARB pada kehamilan, hiperkalemia (K >5,5 mEq/L), stenosis arteri renalis bilateral.", "rumus": "Target TD umum (JNC 8/ESC): <130/80 mmHg (atau <140/90 pada lansia rentan).", "poin": "Hipertensi + DM/CKD albuminuria: lini pertama ACEi atau ARB (tidak boleh digabung bersamaan)."}}, {"id": "PJK-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Penyakit Jantung Koroner (CAD / CCS / ACS)", "diff": "sulit", "kind": "nonhitungan", "aspect": "Interaksi Obat", "vignette": "Pasien pria 59 tahun pasca-PCI mendapat DAPT aspirin 80 mg dan klopidogrel 75 mg serta membutuhkan PPI untuk riwayat ulkus peptikum. Pilihan PPI yang paling tepat agar tidak menurunkan efikasi klopidogrel adalah...", "options": ["Omeprazol 20 mg", "Esomeprazol 40 mg", "Pantoprazol 40 mg", "Lansoprazol 30 mg", "Simetidin 400 mg"], "answer": 2, "distractors": ["Omeprazol menghambat kuat CYP2C19 yang mengaktifkan prodrug klopidogrel.", "Esomeprazol menghambat kuat CYP2C19.", "Benar: Pantoprazol (atau rabeprazol) memiliki inhibisi paling lemah terhadap CYP2C19.", "Lansoprazol lebih kuat menghambat CYP2C19 dibanding pantoprazol.", "Simetidin inhibitor kuat berbagai isoenzim CYP450."], "hacep": {"ringkasan": "ACS awal: MONACO (Morfin, Oksigen bila SpO2 <90%, Nitrat, Aspirin 160-320 mg kunyah, Clopidogrel 300-600 mg / Ticagrelor 180 mg).", "mekanisme": "Klopidogrel memblokir reseptor P2Y12 ireversibel setelah bioaktivasi via CYP2C19.", "dosis": "Pemeliharaan DAPT pasca-PCI: Aspirin 80-100 mg + Clopidogrel 75 mg (atau Ticagrelor 90 mg 2x1).", "eso": "Perdarahan GI; Ticagrelor: dispnea non-kardiak & bradikardia.", "ki": "Nitrat kontraindikasi dengan PDE5i (sildenafil/tadalafil) dan hipotensi (SBP <90 mmHg).", "rumus": "Jeda sildenafil -> nitrat minimal 24 jam; tadalafil -> nitrat minimal 48 jam.", "poin": "Gunakan pantoprazol/rabeprazol bila pasien klopidogrel butuh PPI."}}, {"id": "CHF-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Gagal Jantung Kongestif", "diff": "sedang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Pasien pria 63 tahun dengan HFrEF (LVEF 34%) dan diabetes tipe 2 telah mendapat bisoprolol, ramipril, dan spironolakton. Obat pilar keempat yang direkomendasikan untuk menurunkan mortalitas kardiovaskular dan hospitalisasi adalah...", "options": ["Amlodipin", "Empagliflozin", "Pioglitazon", "Digoksin", "Ivabradin"], "answer": 1, "distractors": ["Amlodipin netral terhadap mortalitas pada HFrEF.", "Benar: SGLT-2 inhibitor (empagliflozin/dapagliflozin) adalah pilar keempat GDMT HFrEF.", "Pioglitazon kontraindikasi pada gagal jantung karena retensi cairan.", "Digoksin hanya mengurangi rawat inap tanpa menurunkan mortalitas.", "Ivabradin diberikan bila HR tetap >=70 bpm ritme sinus meski beta-blocker optimal."], "hacep": {"ringkasan": "4 Pilar HFrEF: ARNI/ACEi + beta-blocker (bisoprolol, carvedilol, metoprolol suksinat) + MRA (spironolakton) + SGLT-2i (empagliflozin/dapagliflozin).", "mekanisme": "SGLT-2i memulihkan umpan balik tubuloglomerular dan menurunkan preload/afterload.", "dosis": "Empagliflozin 10 mg 1x1; Dapagliflozin 10 mg 1x1.", "eso": "Kandidiasis genital, ISK, euglycemic DKA.", "ki": "CCB non-dihidropiridin (verapamil/diltiazem) & TZD kontraindikasi pada HFrEF.", "rumus": "Washout period ACEi ke ARNI (sacubitril/valsartan) = 36 jam.", "poin": "Diuretik loop (furosemid) hanya untuk mengatasi kongesti/edema, tidak menurunkan mortalitas."}}, {"id": "SYOK-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Syok", "diff": "sedang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang pasien dewasa mengalami reaksi anafilaksis berat dengan hipotensi (TD 76/44 mmHg), bronkospasme, dan angioedema sesaat setelah injeksi antibiotik intravena. Tata laksana farmakologis lini pertama yang harus segera diberikan adalah...", "options": ["Hidrokortison 100 mg IV", "Difenhidramin 50 mg IV", "Epinefrin 0,3-0,5 mg IM", "Norepinefrin infus IV", "Salbutamol nebulisasi"], "answer": 2, "distractors": ["Kortikosteroid onset-nya lambat dan hanya sebagai terapi adjuvan.", "Antihistamin hanya meredakan gejala kulit (urtikaria), tidak mengatasi syok dan bronkospasme.", "Benar: Epinefrin 1:1000 (1 mg/mL) dosis 0,3-0,5 mg intramuskular di paha anterolateral adalah lini pertama mutlak syok anafilaksis.", "Norepinefrin adalah lini pertama syok septik, bukan syok anafilaksis.", "Salbutamol hanya bronkodilator tambahan bila bronkospasme menetap setelah epinefrin."], "hacep": {"ringkasan": "Syok Anafilaksis -> Epinefrin IM (0,3-0,5 mg dewasa; 0,01 mg/kg anak). Syok Septik -> Resusitasi kristaloid 30 mL/kg + Norepinefrin. Syok Kardiogenik -> Dobutamin/Norepinefrin.", "mekanisme": "Epinefrin menstimulasi reseptor alpha1 (vasokonstriksi), beta1 (inotropik/kronotropik), dan beta2 (bronkodilatasi & stabilisasi sel mast).", "dosis": "Epinefrin IM dapat diulang tiap 5-15 menit bila belum membaik.", "eso": "Takikardia, tremor, hipertensi transien, aritmia.", "ki": "Tidak ada kontraindikasi absolut pada anafilaksis yang mengancam jiwa.", "rumus": "Epinefrin 1:1000 = 1 mg/mL (untuk IM); 1:10.000 = 0,1 mg/mL (untuk IV bolus).", "poin": "Rute IM pada m. vastus lateralis lebih cepat dan aman dibanding subkutan."}}, {"id": "ARIT-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Aritmia", "diff": "sulit", "kind": "nonhitungan", "aspect": "Monitoring & ESO", "vignette": "Seorang pria 66 tahun mendapat terapi antiaritmia jangka panjang untuk fibrilasi atrium rekuren. Setelah 8 bulan, pasien mengeluh batuk kering progresif, sesak napas, dan hasil pemeriksaan menunjukkan hipotiroidisme serta mikrodeposit kornea. Obat antiaritmia yang paling mungkin menyebabkan keluhan tersebut adalah...", "options": ["Propafenon", "Sotalol", "Amiodaron", "Dronedaron", "Verapamil"], "answer": 2, "distractors": ["Propafenon (kelas IC) tidak menyebabkan toksisitas paru/tiroid khas akibat kandungan iodin.", "Sotalol (kelas III) berisiko memicu Torsades de Pointes akibat perpanjangan QT.", "Benar: Amiodaron mengandung ~37% iodin dan dapat memicu toksisitas paru (fibrosis), disfungsi tiroid, hepatotoksisitas, dan deposit kornea.", "Dronedaron tidak mengandung gugus iodin sehingga risiko toksisitas tiroid/parunya jauh lebih rendah.", "Verapamil (kelas IV) berisiko bradikardia dan konstipasi."], "hacep": {"ringkasan": "Klasifikasi Vaughan-Williams: Kelas I (Na-channel blocker: IA kuinidin, IB lidokain, IC flekainid), Kelas II (beta-blocker), Kelas III (K-channel blocker: amiodaron, sotalol), Kelas IV (CCB: verapamil, diltiazem).", "mekanisme": "Amiodaron memblokir kanal kalium (memperpanjang repolarisasi/QT) serta kanal Na, Ca, dan reseptor beta.", "dosis": "SVT akut stabil -> Adenosin 6 mg IV bolus cepat (diikuti 12 mg bila perlu).", "eso": "Amiodaron: fibrosis paru, hipo/hipertiroidisme, fotosensitivitas (blue-gray skin), hepatotoksisitas.", "ki": "Syok kardiogenik, blok AV derajat 2-3 tanpa pacemaker.", "rumus": "Torsades de Pointes diterapi dengan Magnesium Sulfat (MgSO4) 1-2 g IV.", "poin": "Monitoring wajib amiodaron: fungsi tiroid (TSH), fungsi hati (LFT), dan foto toraks/uji fungsi paru tiap 6 bulan."}}, {"id": "ANEM-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Anemia", "diff": "gampang", "kind": "nonhitungan", "aspect": "Interpretasi Kasus", "vignette": "Seorang perempuan 28 tahun hamil trimester kedua datang dengan keluhan lemas dan pucat. Hasil lab menunjukkan Hb 9,4 g/dL, MCV 71 fL, feritin serum 9 ng/mL, dan TIBC meningkat. Terapi lini pertama beserta edukasi waktu minum yang paling tepat adalah...", "options": ["Sianokobalamin 1000 mcg bersama susu", "Asam folat 5 mg sesudah makan", "Fero sulfat 325 mg saat perut kosong dengan vitamin C", "Eritropoietin alfa subkutan seminggu sekali", "Transfusi PRC segera"], "answer": 2, "distractors": ["Sianokobalamin untuk anemia makrositik (MCV >100 fL) defisiensi B12.", "Asam folat untuk anemia megaloblastik.", "Benar: MCV rendah (<80 fL) + feritin rendah menandakan anemia defisiensi besi; absorpsi Fe2+ optimal pada pH asam (vitamin C) saat perut kosong.", "ESA diindikasikan pada anemia akibat CKD atau kemoterapi setelah cadangan besi terpenuhi.", "Transfusi PRC hanya bila Hb <7 g/dL atau tidak stabil secara hemodinamik."], "hacep": {"ringkasan": "Anemia Mikrositik (MCV <80 fL): Defisiensi Fe (feritin turun, TIBC naik) vs Penyakit Kronis/CKD (feritin normal/naik, TIBC turun). Makrositik (MCV >100 fL): Defisiensi B12 atau Asam Folat.", "mekanisme": "Besi fero (Fe2+) diserap di duodenum dan berikatan dengan transferin untuk eritropoiesis.", "dosis": "Besi elemental 100-200 mg/hari (terbagi) selama 3-6 bulan setelah Hb normal untuk mengisi cadangan feritin.", "eso": "Feses hitam, konstipasi, mual nyeri epigastrium.", "ki": "Hemokromatosis, hemosiderosis.", "rumus": "Fero sulfat hidrat mengandung ~20% besi elemental; Fero fumarat ~33%; Fero glukonat ~12%.", "poin": "Jeda minum besi dengan antasida, teh/kopi, susu, atau levotiroksin minimal 2 jam."}}, {"id": "ANTIK-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Antiplatelet, Antikoagulan & Fibrinolitik", "diff": "sulit", "kind": "nonhitungan", "aspect": "Monitoring & ESO", "vignette": "Seorang pasien pria 64 tahun dirawat karena DVT dan mendapat infus unfractionated heparin (UFH) selama 6 hari. Pada evaluasi harian ditemukan penurunan jumlah trombosit dari 240.000/uL menjadi 88.000/uL disertai trombosis vena baru. Langkah tatalaksana yang paling tepat adalah...", "options": ["Turunkan laju infus heparin 50%", "Ganti heparin dengan enoksaparin subkutan", "Hentikan seluruh heparin dan ganti dengan fondaparinuks/argatroban", "Berikan transfusi trombosit segera", "Tambahkan warfarin 5 mg hari ini juga"], "answer": 2, "distractors": ["Mengurangi dosis UFH tetap mempertahankan antibodi PF4-heparin yang memicu trombosis.", "LMWH (enoksaparin) memiliki reaktivitas silang tinggi dengan antibodi HIT.", "Benar: Penurunan trombosit >50% pada hari ke-5-10 terapi heparin adalah Heparin-Induced Thrombocytopenia (HIT); hentikan semua heparin/LMWH dan berikan antikoagulan non-heparin (argatroban, bivalirudin, fondaparinuks).", "Transfusi trombosit justru memicu trombosis paradoks pada HIT.", "Warfarin akut pada HIT memicu gangren vena ekstremitas akibat deplesi protein C."], "hacep": {"ringkasan": "Monitoring: UFH -> aPTT (target 1,5-2,5x kontrol); Warfarin -> INR (target 2,0-3,0; katup jantung mekanik 2,5-3,5); Fibrinolitik (alteplase) -> golden period stroke iskemik <=4,5 jam.", "mekanisme": "UFH mengaktivasi antitrombin III untuk menginaktivasi faktor IIa (trombin) dan Xa; LMWH/fondaparinuks selektif faktor Xa.", "dosis": "Antidotum UFH = Protamin sulfat (1 mg per 100 unit heparin); Warfarin = Vitamin K1 (fitomenadion) +/- PCC.", "eso": "Perdarahan, HIT tipe II (trombosit turun >50%).", "ki": "Perdarahan aktif, stroke hemoragik, hipertensi tidak terkontrol berat.", "rumus": "LMWH tidak perlu monitoring aPTT rutin kecuali pada CKD berat/kehamilan (pantau anti-Xa).", "poin": "Saat inisiasi warfarin pada DVT akut, wajib overlap dengan heparin minimal 5 hari hingga INR >=2,0 selama 24 jam."}}, {"id": "STR-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Stroke", "diff": "sedang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang pria 65 tahun dibawa ke IGD 2 jam setelah mengalami kelemahan anggota gerak kanan dan bicara pelo mendadak. CT-scan kepala non-kontras menyingkirkan perdarahan intrakranial, dengan tekanan darah 174/96 mmHg. Terapi reperfusi yang paling tepat diberikan adalah...", "options": ["Aspirin 320 mg oral segera", "Alteplase 0,9 mg/kgBB intravena", "Nimodipin 60 mg tiap 4 jam", "Manitol 20% bolus intravena", "Klopidogrel 300 mg oral"], "answer": 1, "distractors": ["Aspirin ditunda selama 24 jam setelah pemberian trombolitik alteplase.", "Benar: Stroke iskemik akut dengan onset <=4,5 jam tanpa perdarahan pada CT-scan dan TD <185/110 mmHg memenuhi syarat fibrinolitik alteplase.", "Nimodipin diindikasikan untuk mencegah vasospasme pada perdarahan subaraknoid (SAH).", "Manitol hanya untuk edema serebri/peningkatan TIK, bukan reperfusi stroke iskemik.", "Antiplatelet diberikan untuk pencegahan sekunder setelah fase trombolisis."], "hacep": {"ringkasan": "Stroke Iskemik: Onset <=4,5 jam -> Alteplase IV (syarat TD <185/110 mmHg; bila TD >=185/110 turunkan dulu dengan labetalol/nikardipin). Tanpa trombolisis -> turunkan TD hanya jika >=220/120 mmHg.", "mekanisme": "Alteplase (rt-PA) mengubah plasminogen menjadi plasmin untuk melisiskan fibrin trombus.", "dosis": "Alteplase 0,9 mg/kgBB (maks 90 mg): 10% bolus IV dalam 1 menit, 90% infus selama 60 menit.", "eso": "Perdarahan intrakranial simtomatik, angioedema orolingual.", "ki": "Perdarahan intrakranial, riwayat stroke/trauma kepala berat dalam 3 bulan, trombosit <100.000/uL.", "rumus": "Tunda aspirin/antikoagulan 24 jam pasca-alteplase hingga CT-scan kontrol aman.", "poin": "SAH (perdarahan subaraknoid) -> Nimodipin 60 mg tiap 4 jam selama 21 hari."}}, {"id": "ASMA-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Asma", "diff": "sedang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang perempuan 24 tahun dengan asma persisten ringan mengalami gejala mengi 3 kali seminggu dan terbangun malam hari 2 kali sebulan. Berdasarkan pedoman GINA terbaru (Track 1), terapi pelega sekaligus pengontrol yang direkomendasikan adalah...", "options": ["Salbutamol inhaler bila perlu saja", "Budesonid-formoterol dosis rendah bila perlu", "Salmeterol tunggal setiap pagi", "Teofilin lepas lambat 300 mg", "Ipratropium bromida inhaler"], "answer": 1, "distractors": ["Monoterapi SABA tanpa ICS tidak lagi direkomendasikan GINA karena meningkatkan risiko eksaserbasi berat.", "Benar: GINA Track 1 merekomendasikan kombinasi ICS-formoterol (budesonid-formoterol) dosis rendah sebagai reliever sekaligus controller (MART).", "LABA tunggal tanpa ICS kontraindikasi pada asma karena meningkatkan risiko kematian terkait asma.", "Teofilin memiliki indeks terapi sempit dan bukan lini pertama.", "Ipratropium adalah antikolinergik kerja pendek untuk eksaserbasi berat di IGD."], "hacep": {"ringkasan": "GINA Track 1: Step 1-2 -> ICS-formoterol dosis rendah prn; Step 3 -> ICS-formoterol low dose maintenance + reliever; Step 4 -> medium dose.", "mekanisme": "ICS menekan inflamasi saluran napas; formoterol adalah LABA dengan onset cepat (1-3 menit).", "dosis": "Eksaserbasi akut: SABA (salbutamol) + O2 + Kortikosteroid sistemik (prednison/metilprednisolon) +/- ipratropium.", "eso": "ICS: kandidiasis orofaringeal, disfonia (wajib berkumur air setelah inhalasi).", "ki": "Monoterapi LABA tanpa ICS pada pasien asma.", "rumus": "ARPE: Kenaikan FEV1 >=12% dan >=200 mL pascabronkodilator.", "poin": "Kocok MDI sebelum digunakan; DPI tidak dikocok dan ditarik napas kuat dan dalam."}}, {"id": "PPOK-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "PPOK", "diff": "sedang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang pria 66 tahun perokok berat didiagnosis PPOK dengan skor mMRC 3, riwayat 2 kali eksaserbasi sedang dalam setahun terakhir, dan eosinofil darah 340 sel/uL. Terapi inisial yang paling tepat sesuai klasifikasi GOLD grup E adalah...", "options": ["Salbutamol inhaler bila perlu", "Tiotropium monoterapi", "Kombinasi LABA + LAMA + ICS", "Monoterapi budesonid inhalasi", "Roflumilast 500 mcg oral"], "answer": 2, "distractors": ["SABA monoterapi tidak memadai untuk pasien dengan riwayat eksaserbasi berulang.", "LAMA tunggal direkomendasikan untuk grup B/E awal bila eosinofil <300 sel/uL tanpa riwayat asma.", "Benar: Pasien GOLD Grup E (>=2 eksaserbasi sedang atau >=1 rawat inap) dengan eosinofil darah >=300 sel/uL direkomendasikan triple therapy (LABA + LAMA + ICS).", "Monoterapi ICS tidak direkomendasikan pada PPOK karena meningkatkan risiko pneumonia.", "Roflumilast (PDE4i) hanya terapi tambahan pada bronkitis kronis berat (FEV1 <50%)."], "hacep": {"ringkasan": "GOLD PPOK: Grup A (0-1 eksaserbasi, mMRC 0-1) -> Bronkodilator; Grup B (mMRC >=2) -> LABA + LAMA; Grup E (>=2 eksaserbasi atau >=1 rawat inap) -> LABA + LAMA (+ ICS bila eosinofil >=300).", "mekanisme": "LAMA (tiotropium) memblokir reseptor muskarinik M3 bronkus; LABA (indacaterol/formoterol) menstimulasi reseptor beta2.", "dosis": "Tiotropium HandiHaler 18 mcg 1x1; Eksaserbasi PPOK: antibiotik (azitromisin/doksisiklin/amoksisilin-klavulanat) bila sputum purulen.", "eso": "ICS pada PPOK meningkatkan risiko pneumonia; LAMA memicu mulut kering & retensi urin.", "ki": "Hindari beta-blocker non-selektif (propranolol).", "rumus": "Diagnosis PPOK: Rasio FEV1/FVC pascabronkodilator <0,70.", "poin": "Eosinofil darah >=300 sel/uL menjadi indikator kuat penambahan ICS pada PPOK."}}, {"id": "GLAU-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Glaukoma", "diff": "sedang", "kind": "nonhitungan", "aspect": "Kontraindikasi & Keamanan", "vignette": "Seorang pria 62 tahun dengan riwayat asma bronkial didiagnosis glaukoma sudut terbuka primer dengan tekanan intraokular 26 mmHg. Tetes mata lini pertama yang paling aman dan efektif untuk menurunkan tekanan intraokular pasien adalah...", "options": ["Timolol maleat 0,5%", "Latanoprost 0,005%", "Pilokarpin 2%", "Atropin sulfat 1%", "Betaksolol 0,5%"], "answer": 1, "distractors": ["Timolol adalah beta-blocker non-selektif yang dapat memicu bronkospasme berat pada pasien asma.", "Benar: Analog prostaglandin (latanoprost, travoprost) adalah lini pertama glaukoma sudut terbuka dan aman untuk pasien asma.", "Pilokarpin (miotik) merupakan lini kedua/ketiga karena efek samping penglihatan buram dan nyeri alis.", "Atropin (antikolinergik/midriatik) dikontraindikasikan karena meningkatkan tekanan intraokular.", "Betaksolol (beta1-selektif) lebih aman dari timolol namun tetap memiliki risiko sistemik dan bukan pilihan utama dibanding analog prostaglandin."], "hacep": {"ringkasan": "Glaukoma Sudut Terbuka -> Analog Prostaglandin (latanoprost) atau beta-blocker (timolol). Glaukoma Sudut Tertutup Akut -> Asetazolamid + Manitol IV + Pilokarpin + Timolol.", "mekanisme": "Latanoprost meningkatkan aliran keluar (outflow) humor akuos melalui jalur uveoskleral; Timolol menurunkan produksi humor akuos.", "dosis": "Latanoprost 1 tetes pada malam hari (pemberian >1x/hari justru menurunkan efektivitas).", "eso": "Latanoprost: hiperpigmentasi iris (coklat permanen), pemanjangan bulu mata.", "ki": "Timolol kontraindikasi pada asma, PPOK berat, bradikardia/blok AV; Sulfonamid (asetazolamid/dorzolamid) hindari bila alergi sulfa berat.", "rumus": "TIO normal: 10-21 mmHg.", "poin": "Beri jeda minimal 5 menit antar dua sediaan tetes mata yang berbeda dan tekan punctum lakrimalis (nasolacrimal occlusion) 1-2 menit."}}, {"id": "AB-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Mekanisme & Penggolongan Antibiotik", "diff": "sedang", "kind": "nonhitungan", "aspect": "Pemahaman Penyakit", "vignette": "Seorang pasien dirawat akibat bakteremia MRSA dan mendapat infus vankomisin yang diberikan terlalu cepat dalam 20 menit. Pasien mendadak mengalami kemerahan eritematosa pada wajah, leher, dan tubuh bagian atas disertai pruritus. Mekanisme dan tata laksana fenomena tersebut adalah...", "options": ["Reaksi anafilaksis IgE; hentikan permanen dan ganti linezolid", "Degranulasi sel mast non-IgE; perlambat infus >=60 menit + antihistamin", "Sindrom Stevens-Johnson; berikan kortikosteroid dosis tinggi", "Nefrotoksisitas akut; lakukan hemodialisis segera", "Toksisitas mitokondria; berikan piridoksin IV"], "answer": 1, "distractors": ["Red Man Syndrome bukan reaksi alergi sejati yang dimediasi IgE sehingga vankomisin tidak perlu dihentikan permanen.", "Benar: Vancomycin Infusion Reaction (Red Man Syndrome) terjadi akibat pelepasan histamin langsung dari sel mast; atasi dengan memperlambat kecepatan infus (>=60-90 menit) dan difenhidramin.", "SJS ditandai pelepasan epidermis dan lesi mukosa.", "Nefrotoksisitas vankomisin berkaitan dengan kadar lembah (trough) tinggi, bukan kecepatan infus akut.", "Piridoksin untuk toksisitas isoniazid."], "hacep": {"ringkasan": "Time-dependent: beta-laktam, vankomisin (parameter T>MIC atau AUC/MIC). Concentration-dependent: Aminoglikosida, fluorokuinolon (parameter Cmax/MIC).", "mekanisme": "Dinding sel: beta-laktam, glikopeptida; Ribosom 30S: aminoglikosida, tetrasiklin; Ribosom 50S: makrolida, klindamisin, kloramfenikol, linezolid; DNA gyrase: kuinolon.", "dosis": "Infus vankomisin maksimal 10-15 mg/menit (minimal 60 menit per 1 gram).", "eso": "Aminoglikosida: ototoksik & nefrotoksik; Tetrasiklin: pewarnaan gigi anak <8 tahun; Kuinolon: tendinitis & pemanjangan QT.", "ki": "Tetrasiklin & fluorokuinolon dihindari pada ibu hamil dan anak.", "rumus": "Target PK/PD vankomisin pada infeksi MRSA berat: AUC24/MIC = 400-600.", "poin": "Bakteri atipikal (Mycoplasma, Chlamydia, Legionella) tidak punya dinding sel -> resisten beta-laktam, pilih makrolida/doksisiklin/kuinolon."}}, {"id": "SSP-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Infeksi Sistem Saraf Pusat & Meningitis", "diff": "sulit", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang pria 58 tahun datang dengan demam tinggi, kaku kuduk, dan penurunan kesadaran. Analisis cairan serebrospinal menunjukkan leukosit PMN meningkat tajam, glukosa CSS rendah, dan protein tinggi. Regimen antibiotik empiris intravena yang paling tepat mencakup patogen Streptococcus pneumoniae, Neisseria meningitidis, dan Listeria monocytogenes adalah...", "options": ["Seftriakson dan metronidazol", "Seftriakson, vankomisin, dan ampisilin", "Sefotaksim dan gentamisin", "Meropenem dan siprofloksasin", "Amoksisilin-klavulanat dan azitromisin"], "answer": 1, "distractors": ["Metronidazol untuk abses otak anaerob, tidak mencakup Listeria monocytogenes.", "Benar: Pasien meningitis bakterial usia >50 tahun membutuhkan sefalosporin generasi 3 (seftriakson/sefotaksim) + vankomisin (MRSA/PRSP) + ampisilin (Listeria monocytogenes).", "Gentamisin penetrasinya buruk ke sawar darah otak.", "Siprofloksasin bukan lini pertama empiris meningitis bakterial.", "Amoksisilin-klavulanat oral tidak menembus CSS secara adekuat."], "hacep": {"ringkasan": "Meningitis Bakterial Empiris: Usia 2-50 tahun -> Seftriakson/Sefotaksim + Vankomisin. Usia >50 tahun atau imunokompromais -> tambah Ampisilin (untuk Listeria).", "mekanisme": "Seftriakson dan ampisilin menembus sawar darah otak yang meradang dan menghambat sintesis peptidoglikan.", "dosis": "Seftriakson 2 g IV tiap 12 jam; Ampisilin 2 g IV tiap 4 jam; Deksametason 0,15 mg/kg IV tiap 6 jam (diberikan sebelum/bersamaan dosis pertama antibiotik).", "eso": "Seftriakson pada neonatus memicu kernikterus & presipitasi kalsium.", "ki": "Jangan campur seftriakson dengan larutan mengandung kalsium (RL).", "rumus": "Profilaksis kontak erat meningokokus: Rifampisin 600 mg 2x1 selama 2 hari atau Siprofloksasin 500 mg dosis tunggal.", "poin": "Deksametason menurunkan sekuele neurologis/tuli pada meningitis S. pneumoniae."}}, {"id": "TIF-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Demam Tifoid", "diff": "gampang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang perempuan hamil usia kehamilan 22 minggu dirawat dengan demam step-ladder selama 7 hari, bradikardia relatif, dan uji Tubex TF positif (+6) untuk Salmonella typhi. Antibiotik lini pertama yang paling aman untuk pasien tersebut adalah...", "options": ["Siprofloksasin 500 mg 2x1", "Kloramfenikol 500 mg 4x1", "Seftriakson 2 g IV sekali sehari", "Kotrimoksazol 960 mg 2x1", "Tiamfenikol 500 mg 3x1"], "answer": 2, "distractors": ["Fluorokuinolon dihindari pada kehamilan karena risiko artropati janin.", "Kloramfenikol berisiko menyebabkan Gray Baby Syndrome dan supresi sumsum tulang.", "Benar: Sefalosporin generasi ke-3 (seftriakson IV atau sefiksim oral) maupun azitromisin aman dan efektif untuk demam tifoid pada kehamilan.", "Kotrimoksazol menghambat metabolisme folat pada kehamilan.", "Tiamfenikol tidak dianjurkan pada kehamilan karena risiko hematotoksisitas janin."], "hacep": {"ringkasan": "Demam Tifoid (Salmonella enterica serovar Typhi): Dewasa non-hamil -> Siprofloksasin/Levofloksasin atau Azitromisin; Ibu hamil/anak -> Seftriakson, Sefiksim, atau Azitromisin.", "mekanisme": "Seftriakson mengikat PBP bakteri gram negatif; Azitromisin berikatan dengan subunit ribosom 50S.", "dosis": "Azitromisin 500 mg-1 g/hari selama 5-7 hari; Seftriakson 2 g/hari IV selama 7-14 hari.", "eso": "Kloramfenikol: anemia aplastik ireversibel & Gray Baby Syndrome.", "ki": "Kuinolon dan kloramfenikol pada ibu hamil.", "rumus": "Suhu naik bertahap (step-ladder) + lidah kotor (coated tongue).", "poin": "Azitromisin efektif untuk S. typhi yang resisten kuinolon (MDR)."}}, {"id": "ISPA-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "ISPA & ISPB", "diff": "sedang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang pria 47 tahun tanpa komorbiditas didiagnosis Community-Acquired Pneumonia (CAP) rawat jalan dengan gejala demam, batuk produktif, dan infiltrat lobus kanan bawah. Berdasarkan pedoman IDSA/ATS terkini, terapi antibiotik empiris rawat jalan yang paling tepat adalah...", "options": ["Amoksisilin 1 g 3x1 atau doksisiklin 100 mg 2x1", "Siprofloksasin 500 mg 2x1", "Seftriakson 2 g IV ditambah vankomisin", "Metronidazol 500 mg 3x1", "Gentamisin 5 mg/kg IV"], "answer": 0, "distractors": ["Benar: CAP rawat jalan tanpa komorbid diterapi dengan amoksisilin dosis tinggi (1 g 3x1) atau doksisiklin 100 mg 2x1 (atau makrolida bila resistensi pneumokokus <25%).", "Siprofloksasin bukan respiratory fluoroquinolone (pilih levofloksasin/moksifloksasin bila ada komorbid).", "Seftriakson + vankomisin untuk CAP rawat inap berat/risiko MRSA.", "Metronidazol tidak mencakup Streptococcus pneumoniae.", "Gentamisin tidak aktif terhadap S. pneumoniae."], "hacep": {"ringkasan": "CAP Rawat Jalan tanpa komorbid: Amoksisilin 1 g 3x1 atau Doksisiklin 100 mg 2x1. Dengan komorbid (jantung/paru/DM): Amoksisilin-klavulanat/Sefuroksim + Makrolida/Doksisiklin, atau Levofloksasin/Moksifloksasin.", "mekanisme": "Amoksisilin menghambat sintesis dinding sel S. pneumoniae; Doksisiklin menghambat subunit 30S (mencakup patogen atipikal).", "dosis": "CAP Rawat Inap non-ICU: beta-laktam (seftriakson/ampisilin-sulbaktam) + Makrolida (azitromisin) atau Levofloksasin 750 mg/hari.", "eso": "Levofloksasin: ruptur tendon Achilles, pemanjangan QT.", "ki": "Doksisiklin pada kehamilan dan anak <8 tahun.", "rumus": "Skor CURB-65: Confusion, Urea >7 mmol/L (BUN >19 mg/dL), RR >=30, BP <90/60, Usia >=65 tahun.", "poin": "Faringitis bakterial (Streptococcus pyogenes grup A) -> lini pertama Penisilin V atau Amoksisilin 10 hari."}}, {"id": "TB-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Tuberkulosis (TB)", "diff": "sedang", "kind": "nonhitungan", "aspect": "Monitoring & ESO", "vignette": "Pasien pria 42 tahun menjalani terapi OAT kategori 1 fase intensif minggu ketiga mengeluh kesemutan dan rasa terbakar pada telapak tangan dan kaki. Terapi suportif yang paling tepat ditambahkan adalah...", "options": ["Asam folat 5 mg", "Piridoksin 100 mg", "Sianokobalamin 500 mcg", "Tiamin 100 mg", "Asam askorbat 500 mg"], "answer": 1, "distractors": ["Asam folat untuk defisiensi folat akibat metotreksat/kotrimoksazol.", "Benar: Neuropati perifer akibat isoniazid (INH) diterapi dengan piridoksin (vitamin B6) 100 mg/hari.", "Vitamin B12 untuk anemia pernisiosa.", "Tiamin untuk ensefalopati Wernicke.", "Vitamin C tidak mengatasi ikatan hidrazon INH-B6."], "hacep": {"ringkasan": "2HRZE / 4HR. ESO khas: INH (neuropati perifer, hepatotoksik), Rifampisin (urin merah, inducer kuat CYP450), Pirazinamid (hiperurisemia/gout, hepatotoksik), Etambutol (neuritis optik), Streptomisin (ototoksik & nefrotoksik).", "mekanisme": "INH mengikat piridoksal fosfat dan meningkatkan ekskresi vitamin B6.", "dosis": "Terapi neuropati INH: Piridoksin 50-100 mg/hari; Profilaksis: 10-25 mg/hari.", "eso": "Hepatitis imbas obat (hentikan OAT bila ikterus atau SGOT/SGPT >3x ULN bergejala / >5x tanpa gejala).", "ki": "Streptomisin kontraindikasi kehamilan; Etambutol hindari pada anak kecil.", "rumus": "Rifampisin menurunkan efektivitas pil KB hormonal dan ARV (gunakan edukasi kontrasepsi mekanik).", "poin": "Jika asam urat meningkat tanpa nyeri sendi pada pirazinamid, cukup lanjutkan OAT; jika nyeri gout akut, berikan NSAID/kolkisin (hindari alopurinol rutin karena interaksi)."}}, {"id": "ISK-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Infeksi Saluran Kemih (ISK)", "diff": "gampang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang perempuan 26 tahun tidak hamil datang dengan keluhan disuria, frekuensi, dan urgensi berkemih sejak 2 hari tanpa demam maupun nyeri pinggang. Antibiotik lini pertama untuk sistitis akut tanpa komplikasi pada pasien tersebut adalah...", "options": ["Siprofloksasin 500 mg 2x1 selama 7 hari", "Nitrofurantoin makrokristal 100 mg 2x1 selama 5 hari", "Seftriakson 1 g IV dosis tunggal", "Amoksisilin 500 mg 3x1 selama 7 hari", "Doksisiklin 100 mg 2x1 selama 10 hari"], "answer": 1, "distractors": ["Fluorokuinolon dicadangkan untuk pielonefritis atau ISK komplikata guna menekan resistensi.", "Benar: Nitrofurantoin (5 hari) atau fosfomisin 3 g dosis tunggal adalah lini pertama sistitis akut tanpa komplikasi (IDSA).", "Seftriakson IV digunakan untuk pielonefritis akut berat.", "Amoksisilin tunggal memiliki angka resistensi E. coli yang tinggi.", "Doksisiklin bukan lini pertama sistitis E. coli."], "hacep": {"ringkasan": "Sistitis akut tanpa komplikasi -> Nitrofurantoin 100 mg 2x1 (5 hari) atau Fosfomisin 3 g single dose. Pielonefritis akut -> Siprofloksasin/Levofloksasin atau Seftriakson.", "mekanisme": "Nitrofurantoin direduksi oleh flavoprotein bakteri menjadi intermediet reaktif yang merusak DNA dan ribosom.", "dosis": "ISK pada ibu hamil: Sefaleksin, Amoksisilin-klavulanat, Fosfomisin, atau Nitrofurantoin (hindari nitrofurantoin pada trimester 3/aterm karena risiko anemia hemolitik neonatus).", "eso": "Nitrofurantoin: urin kecoklatan, fibrosis paru pada penggunaan kronis.", "ki": "Nitrofurantoin kontraindikasi bila CrCl <30 mL/menit.", "rumus": "Patogen tersering ISK (>80%): Escherichia coli.", "poin": "Bakteriuria asimtomatik hanya diterapi pada ibu hamil dan pasien menjelang prosedur urologi invasif."}}, {"id": "IMS-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Infeksi Menular Seksual (IMS)", "diff": "sedang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang pria 29 tahun datang dengan duh tubuh uretra mukopurulen dan disuria. Pemeriksaan pewarnaan Gram menunjukkan diplokokus Gram negatif intraseluler. Regimen terapi empiris yang direkomendasikan untuk mengatasi gonore sekaligus koinfeksi klamidia adalah...", "options": ["Seftriakson 500 mg IM dosis tunggal + doksisiklin 100 mg 2x1 (7 hari)", "Benzatin penisilin G 2,4 juta unit IM dosis tunggal", "Metronidazol 2 g oral dosis tunggal", "Asiklovir 400 mg 3x1 selama 7 hari", "Flukonazol 150 mg oral dosis tunggal"], "answer": 0, "distractors": ["Benar: Seftriakson 500 mg IM dosis tunggal untuk Neisseria gonorrhoeae ditambah doksisiklin 100 mg 2x1 selama 7 hari (atau azitromisin 1 g pada kehamilan) untuk Chlamydia trachomatis.", "Benzatin penisilin G adalah terapi lini pertama untuk sifilis (Treponema pallidum).", "Metronidazol 2 g dosis tunggal untuk trikomoniasis.", "Asiklovir untuk herpes genitalis (HSV).", "Flukonazol untuk kandidiasis vulvovaginalis."], "hacep": {"ringkasan": "Gonore -> Seftriakson 500 mg IM + Doksisiklin 100 mg 2x1 (7 hari). Sifilis primer/sekunder -> Benzatin Penisilin G 2,4 juta IU IM single dose. Trikomoniasis/BV -> Metronidazol.", "mekanisme": "Benzatin penisilin G melepaskan penisilin perlahan untuk membunuh T. pallidum yang membelah lambat.", "dosis": "Jika alergi penisilin pada sifilis non-hamil: Doksisiklin 100 mg 2x1 selama 14 hari (pada ibu hamil wajib desensitisasi penisilin).", "eso": "Reaksi Jarisch-Herxheimer (demam, menggigil dalam 24 jam pascaterapi sifilis).", "ki": "Doksisiklin kontraindikasi pada ibu hamil (ganti azitromisin 1 g dosis tunggal untuk klamidia).", "rumus": "Sifilis laten lanjut/tersier: Benzatin Penisilin G 2,4 juta IU IM tiap minggu x 3 minggu.", "poin": "Pasangan seksual dalam 60 hari terakhir wajib diperiksa dan diterapi bersamaan."}}, {"id": "JAM-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Infeksi Jamur", "diff": "sedang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang pasien immunocompromised dirawat di ICU karena kandidemia (Candida glabrata) yang resisten terhadap flukonazol. Antijamur sistemik lini pertama yang direkomendasikan IDSA untuk kandidemia adalah...", "options": ["Ketokonazol oral", "Kaspofungin atau mikafungin IV", "Terbinafin oral", "Griseofulvin oral", "Nistatin suspensi"], "answer": 1, "distractors": ["Ketokonazol oral tidak digunakan untuk infeksi sistemik karena hepatotoksisitas berat.", "Benar: Ekinokandin (kaspofungin, mikafungin, anidulafungin) adalah lini pertama kandidemia/kandidiasis invasif.", "Terbinafin digunakan untuk onikomikosis dan dermatofitosis.", "Griseofulvin hanya aktif untuk dermatofita, tidak aktif terhadap Candida.", "Nistatin tidak diabsorpsi sistemik (hanya topikal/oral thrush lokal)."], "hacep": {"ringkasan": "Kandidemia -> Ekinokandin (kaspofungin/mikafungin). Aspergillosis invasif -> Vorikonazol. Meningitis kriptokokus -> Amfoterisin B + Flusitosin (induksi) -> Flukonazol (konsolidasi).", "mekanisme": "Azol menghambat 14alpha-demetilase (sintesis ergosterol); Ekinokandin menghambat sintesis beta-(1,3)-D-glukan dinding sel jamur; Amfoterisin B mengikat ergosterol membentuk pori.", "dosis": "Kandidiasis vulvovaginalis tanpa komplikasi: Flukonazol 150 mg oral dosis tunggal.", "eso": "Amfoterisin B: nefrotoksisitas, hipokalemia, hipomagnesemia, reaksi infus; Vorikonazol: gangguan penglihatan transien.", "ki": "Ketokonazol/itrakonazol inhibitor kuat CYP3A4.", "rumus": "Amfoterisin B liposomal menurunkan risiko nefrotoksisitas dibanding deoksikolat.", "poin": "Onikomikosis kuku -> Terbinafin oral 250 mg/hari (6 minggu kuku tangan, 12 minggu kuku kaki)."}}, {"id": "HIV-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "HIV/AIDS", "diff": "sedang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang pasien dewasa baru terdiagnosis HIV dengan hasil pemeriksaan HBsAg reaktif positif dan eGFR 86 mL/menit. Regimen kombinasi ARV lini pertama yang paling tepat direkomendasikan di Indonesia adalah...", "options": ["Zidovudin + Lamivudin + Nevirapin", "Tenofovir disoproksil fumarat (TDF) + Lamivudin + Dolutegravir", "Abakavir + Lamivudin + Efavirenz", "Zidovudin + Stavudin + Lopinavir/r", "Tenofovir + Emtricitabin + Rilpivirin pada CD4 <100"], "answer": 1, "distractors": ["Zidovudin berisiko anemia dan tidak memiliki aktivitas ganda terhadap Hepatitis B.", "Benar: TDF + 3TC (atau FTC) + Dolutegravir (TLD) adalah regimen ARV lini pertama utama sekaligus menekan replikasi HBV.", "Abakavir tidak memiliki aktivitas terhadap virus Hepatitis B dan memerlukan tes HLA-B*5701.", "Kombinasi AZT + d4T antagonis dan stavudin sudah ditinggalkan karena toksisitas mitokondria.", "Rilpivirin tidak direkomendasikan bila CD4 <200 sel/mm3 atau viral load >100.000 kopi/mL."], "hacep": {"ringkasan": "Lini pertama ARV dewasa (Kemenkes/WHO): TDF + 3TC + Dolutegravir (TLD). Profilaksis kotrimoksazol diberikan bila CD4 <200 sel/mm3 atau stadium klinis 3-4.", "mekanisme": "NRTI (TDF, 3TC, AZT) menghambat reverse transcriptase; INSTI (dolutegravir) menghambat integrasi DNA provirus.", "dosis": "TLD (TDF 300 mg / 3TC 300 mg / DTG 50 mg) 1 tablet sekali sehari.", "eso": "TDF: nefrotoksisitas & penurunan densitas tulang; AZT: anemia makrositik/neutropenia; Efavirenz: mimpi buruk/gejala SSP.", "ki": "TDF dihindari bila CrCl <50 mL/menit (ganti TAF atau ABC/AZT).", "rumus": "Ko-infeksi TB-HIV: mulai OAT terlebih dahulu, lalu mulai ARV dalam 2 minggu (dosis dolutegravir digandakan menjadi 50 mg 2x1 bila memakai rifampisin).", "poin": "Pada pasien koinfeksi HIV + Hepatitis B, regimen wajib mengandung TDF/TAF + 3TC/FTC."}}, {"id": "CAC-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Infeksi Cacing & Parasit", "diff": "gampang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang anak usia 7 tahun mengalami gatal hebat di area perianal terutama pada malam hari dan ditemukan telur Enterobius vermicularis melalui pemeriksaan Scotch tape test. Terapi antelmintik pilihan utama beserta edukasi pengulangannya adalah...", "options": ["Prazikuantel 40 mg/kg dosis tunggal", "Albendazol 400 mg dosis tunggal, diulang 2 minggu kemudian", "Dietilkarbamazin 6 mg/kg selama 12 hari", "Niklosamid 2 g dosis tunggal", "Metronidazol 250 mg 3x1 selama 5 hari"], "answer": 1, "distractors": ["Prazikuantel untuk schistosomiasis dan taeniasis/sistiserkosis.", "Benar: Enterobiasis (cacing kremi) diterapi dengan albendazol 400 mg (atau mebendazol 100 mg / pirantel pamoat 11 mg/kg) dosis tunggal dan diulang 2 minggu kemudian untuk membasmi telur yang baru menetas.", "Dietilkarbamazin (DEC) untuk filariasis limfatik (Wuchereria bancrofti).", "Niklosamid untuk infeksi cacing pita (Taenia).", "Metronidazol untuk protozoa (amubiasis, giardiasis, trikomoniasis)."], "hacep": {"ringkasan": "Ascaris/Trichuris/Ancylostoma/Enterobius -> Albendazol 400 mg atau Mebendazol. Filariasis -> DEC + Albendazol. Schistosomiasis/Taeniasis -> Prazikuantel.", "mekanisme": "Albendazol berikatan dengan beta-tubulin parasit sehingga menghambat polimerisasi mikrotubulus dan ambilan glukosa.", "dosis": "Enterobiasis: Albendazol 400 mg single dose, ulang 2 minggu + obati seluruh anggota serumah.", "eso": "Nyeri abdomen ringan, mual, peningkatan transaminase pada penggunaan jangka panjang.", "ki": "Albendazol kontraindikasi pada kehamilan trimester pertama.", "rumus": "Giardiasis & Amubiasis intestinal -> Metronidazol (diikuti paramomisin untuk eradikasi kista).", "poin": "Cuci sprei dan pakaian dalam dengan air panas untuk mencegah autoinfeksi."}}, {"id": "TOK-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Toksoplasmosis", "diff": "sulit", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang perempuan hamil usia kehamilan 14 minggu terdiagnosis infeksi akut Toxoplasma gondii (serokonversi IgM/IgG aviditas rendah) tanpa bukti infeksi janin pada cairan amnion. Terapi yang paling tepat diberikan untuk mencegah transmisi vertikal ke janin adalah...", "options": ["Spiramisin 1 g 3x1 hingga persalinan", "Pirimetamin + sulfadiazin sejak trimester pertama", "Klindamisin 600 mg IV tiap 6 jam", "Klorokuin fosfat 500 mg seminggu sekali", "Metronidazol 500 mg 3x1"], "answer": 0, "distractors": ["Benar: Pada infeksi maternal akut <18 minggu tanpa infeksi janin, spiramisin diberikan untuk mencegah transmisi transplasenta.", "Pirimetamin bersifat teratogenik pada trimester pertama dan hanya dipakai bila infeksi janin terkonfirmasi setelah usia kehamilan >=18 minggu.", "Klindamisin adalah alternatif bila alergi sulfa pada ensefalitis toksoplasma.", "Klorokuin untuk malaria.", "Metronidazol tidak aktif terhadap Toxoplasma gondii."], "hacep": {"ringkasan": "Toksoplasmosis kehamilan <18 minggu -> Spiramisin. Usia >=18 minggu / janin terinfeksi -> Pirimetamin + Sulfadiazin + Asam folinat (leukovorin). Ensefalitis toksoplasma HIV -> Pirimetamin + Sulfadiazin + Leukovorin (alternatif: Kotrimoksazol dosis tinggi).", "mekanisme": "Pirimetamin menghambat DHFR parasit; Sulfadiazin menghambat DHPS (blokade sekuensial sintesis folat).", "dosis": "Wajib berikan asam folinat (leukovorin) 10-25 mg/hari bersama pirimetamin untuk mencegah supresi sumsum tulang.", "eso": "Neutropenia/trombositopenia akibat pirimetamin; ruam alergi sulfa.", "ki": "Pirimetamin pada kehamilan trimester pertama.", "rumus": "Profilaksis primer toksoplasmosis pada HIV (IgG Tokso + dan CD4 <100): Kotrimoksazol 960 mg/hari.", "poin": "Jangan ganti leukovorin dengan asam folat biasa karena asam folat dapat menurunkan efektivitas pirimetamin terhadap parasit."}}, {"id": "MAL-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Malaria", "diff": "sedang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang pria 32 tahun pulang dari Papua mengalami demam menggigil dan apusan darah tepi menunjukkan infeksi Plasmodium vivax. Sebelum memberikan primakuin sebagai terapi radikal hipnozoit, pemeriksaan skrining yang wajib dilakukan untuk mencegah anemia hemolitik akut adalah...", "options": ["Kadar feritin serum", "Aktivitas enzim G6PD", "Kadar HbA1c", "Tes Coombs direk", "Kadar vitamin B12"], "answer": 1, "distractors": ["Feritin menilai cadangan besi, tidak memprediksi hemolisis akibat primakuin.", "Benar: Primakuin memicu stres oksidatif pada eritrosit dan menyebabkan hemolisis berat pada pasien defisiensi enzim G6PD.", "HbA1c untuk pemantauan glukosa darah.", "Tes Coombs untuk anemia hemolitik autoimun.", "Vitamin B12 untuk anemia megaloblastik."], "hacep": {"ringkasan": "Malaria tanpa komplikasi (P. falciparum / P. vivax) -> DHP (Dihidroartemisinin-Piperakuin) 3 hari + Primakuin (P. falciparum: 0,25 mg/kg 1 hari; P. vivax/ovale: 0,25 mg/kg selama 14 hari).", "mekanisme": "Artemisinin menghasilkan radikal bebas yang merusak protein parasit; Primakuin mengeradikasi stadium hipnozoit di hati (mencegah relaps P. vivax/ovale).", "dosis": "Malaria berat -> Artesunat IV 2,4 mg/kg pada jam ke-0, 12, 24, lalu tiap 24 jam hingga pasien mampu minum DHP oral.", "eso": "Primakuin: hemolisis akut pada defisiensi G6PD.", "ki": "Primakuin kontraindikasi pada ibu hamil, bayi <6 bulan, dan defisiensi G6PD berat.", "rumus": "Malaria pada ibu hamil (semua trimester): DHP 3 hari tanpa primakuin.", "poin": "Kemoprofilaksis malaria bagi pelancong ke daerah endemis: Doksisiklin 100 mg/hari (1-2 hari sebelum berangkat hingga 4 minggu setelah pulang)."}}, {"id": "KUL-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Infeksi Kulit", "diff": "gampang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang anak usia 5 tahun datang dengan lesi krusta berwarna kuning keemasan (honey-colored crust) di sekitar hidung dan mulut yang didiagnosis impetigo krustosa lokal. Terapi topikal lini pertama yang paling tepat adalah...", "options": ["Salep mupirosin 2% 3x sehari", "Krim hidrokortison 1%", "Salep ketokonazol 2%", "Krim asiklovir 5%", "Gel klindamisin 1% tunggal"], "answer": 0, "distractors": ["Benar: Mupirosin 2% (atau asam fusidat 2%) topikal adalah lini pertama impetigo terlokalisasi akibat S. aureus / S. pyogenes.", "Kortikosteroid topikal justru memperburuk infeksi bakteri kulit.", "Ketokonazol adalah antijamur.", "Asiklovir adalah antivirus herpes.", "Klindamisin gel ditujukan untuk akne vulgaris."], "hacep": {"ringkasan": "Impetigo lokal -> Mupirosin 2% / Asam fusidat 2%. Impetigo luas -> Sefaleksin / Dikloksasilin / Amoksisilin-klavulanat. Skabies -> Permetrin 5% (oles seluruh tubuh malam hari, diamkan 8-14 jam, ulang 1 minggu).", "mekanisme": "Mupirosin menghambat enzim isoleusil-tRNA sintetase bakteri.", "dosis": "Skabies pada bayi <2 bulan atau ibu hamil -> Sulfur presipitatum 5-10%.", "eso": "Iritasi lokal ringan.", "ki": "Salep mupirosin polietilen glikol tidak dioleskan pada luka bakar luas dengan gangguan ginjal.", "rumus": "Tinea korporis/pedis -> Terbinafin atau Mikonazol/Klotrimazol topikal (lanjutkan 1-2 minggu setelah lesi hilang).", "poin": "Tinea kapitis harus diterapi antijamur oral (griseofulvin atau terbinafin), tidak mempan topikal saja."}}, {"id": "VAK-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Vaksin & Imunisasi", "diff": "sedang", "kind": "nonhitungan", "aspect": "Kontraindikasi & Keamanan", "vignette": "Seorang perempuan hamil usia kehamilan 18 minggu dan seorang pasien penerima kemoterapi imunosupresif datang untuk konsultasi vaksinasi. Jenis vaksin berikut yang dikontraindikasikan karena merupakan vaksin hidup yang dilemahkan (live attenuated) adalah...", "options": ["Vaksin influenza inaktif (IIV)", "Vaksin Tdap (tetanus, difteri, pertusis aseluler)", "Vaksin MMR (measles, mumps, rubella)", "Vaksin Hepatitis B rekombinan", "Vaksin pneumokokus konjugat (PCV13)"], "answer": 2, "distractors": ["Vaksin influenza suntik adalah vaksin inaktif dan direkomendasikan selama kehamilan.", "Vaksin Tdap adalah toksoid/aseluler inaktif dan direkomendasikan pada tiap kehamilan (27-36 minggu).", "Benar: MMR, varisela, BCG, OPV, dan demam kuning adalah vaksin hidup yang dilemahkan sehingga kontraindikasi pada ibu hamil dan imunokompromais berat.", "Vaksin Hepatitis B adalah vaksin subunit rekombinan non-hidup.", "PCV13 adalah vaksin konjugat polisakarida non-hidup."], "hacep": {"ringkasan": "Vaksin Hidup (Live Attenuated): BCG, OPV, MMR, Varisela, Rotavirus, Yellow Fever -> kontraindikasi hamil & imunokompromais berat. Penyimpanan rantai dingin: 2C-8C (OPV/Varisela dapat disimpan beku -15C s/d -25C).", "mekanisme": "Merangsang imunitas seluler dan humoral melalui replikasi mikroorganisme yang dilemahkan.", "dosis": "Jadwal dasar bayi: HB-0 (<24 jam), BCG + OPV1 (1 bulan), DPT-HB-Hib + OPV + PCV + RV (2, 3, 4 bulan), MR (9 bulan).", "eso": "Demam ringan, nyeri lokal; syok anafilaksis jarang.", "ki": "Vaksin yang sensitif beku (DPT, Hepatitis B, Td, IPV) rusak bila membeku (lakukan uji kocok / shake test).", "rumus": "VVM (Vaccine Vial Monitor): gunakan vaksin hanya jika segi empat di dalam lingkaran lebih terang dari lingkaran luar (kondisi A & B).", "poin": "Jarak minimal antar dua vaksin hidup yang tidak diberikan bersamaan adalah 4 minggu."}}, {"id": "DIA-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Diare", "diff": "gampang", "kind": "nonhitungan", "aspect": "Dosis & Regimen", "vignette": "Seorang anak usia 3 tahun (BB 14 kg) mengalami diare cair akut sejak 1 hari tanpa darah maupun lendir dengan tanda dehidrasi ringan-sedang. Selain pemberian oralit osmolaritas rendah, dosis suplemen zink sulfat yang direkomendasikan Kemenkes/WHO adalah...", "options": ["10 mg sekali sehari selama 5 hari", "20 mg sekali sehari selama 10-14 hari", "10 mg sekali sehari selama 10-14 hari", "20 mg dua kali sehari selama 7 hari", "40 mg dosis tunggal"], "answer": 1, "distractors": ["10 mg untuk bayi usia <6 bulan dan durasi harus 10-14 hari.", "Benar: Anak usia >=6 bulan mendapat zink 20 mg sekali sehari selama 10-14 hari berturut-turut meskipun diare sudah berhenti.", "10 mg adalah dosis untuk bayi usia <6 bulan.", "Dosis harian cukup 20 mg sekali sehari.", "Zink tidak diberikan dosis tunggal."], "hacep": {"ringkasan": "5 Lintas Diare: Rehidrasi (oralit osmolaritas rendah), Zink 10-14 hari (<6 bln: 10 mg; >=6 bln: 20 mg), ASI/makanan diteruskan, Antibiotik selektif, Nasihat.", "mekanisme": "Zink mempercepat regenerasi epitel vili usus dan meningkatkan absorpsi air serta elektrolit.", "dosis": "Disentri basiler (Shigella) -> Siprofloksasin / Azitromisin / Sefiksim. Kolera -> Doksisiklin / Azitromisin. Clostridium difficile -> Vankomisin oral atau Fidaksomisin.", "eso": "Loperamid dikontraindikasikan pada anak <2 tahun dan diare berdarah/demam tinggi (risiko megakolon toksik).", "ki": "Antimotilitas pada disentri akut.", "rumus": "Rencana Terapi B (dehidrasi ringan-sedang): Oralit 75 mL/kgBB dalam 3 jam pertama.", "poin": "Tablet zink dilarutkan dalam 1 sendok makan air matang/ASI."}}, {"id": "GOUT-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Gout", "diff": "sedang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang pria 55 tahun datang dengan nyeri hebat, bengkak, dan kemerahan pada sendi ibu jari kaki kanan sejak 8 jam lalu. Pasien memiliki riwayat gastritis erosif dan gagal ginjal kronis stadium 4 (eGFR 22 mL/menit). Terapi serangan gout akut yang paling tepat adalah...", "options": ["Indometasin 50 mg 3x1", "Kolkisin 1,2 mg diikuti 0,6 mg tiap jam hingga nyeri hilang", "Prednison 30-40 mg/hari selama 5 hari", "Alopurinol 300 mg sekali sehari", "Probenesid 500 mg 2x1"], "answer": 2, "distractors": ["NSAID (indometasin) dikontraindikasikan pada CKD berat dan gastritis erosif.", "Kolkisin dosis tinggi toksik dan pada CrCl <30 mL/menit dosis kolkisin harus sangat dibatasi.", "Benar: Kortikosteroid oral (prednison/prednisolon 30-40 mg/hari) atau injeksi intraartikular adalah pilihan paling aman pada serangan gout akut dengan CKD berat dan riwayat ulkus/gastritis.", "Alopurinol adalah terapi penurun asam urat (ULT), tidak meredakan inflamasi akut.", "Probenesid (urikosurik) tidak efektif bila CrCl <50 mL/menit."], "hacep": {"ringkasan": "Gout Akut -> NSAID (naproksen/indometasin/selekoksib), Kolkisin (1,2 mg lalu 0,6 mg 1 jam kemudian; efektif bila onset <36 jam), atau Kortikosteroid. Penurun Asam Urat (ULT) -> Alopurinol (lini 1), Febuksostat (lini 2).", "mekanisme": "Alopurinol & Febuksostat menghambat xantin oksidase; Kolkisin menghambat polimerisasi tubulin leukosit.", "dosis": "Alopurinol mulai 100 mg/hari (50 mg bila CKD stage >=4), titrasi hingga target asam urat <6 mg/dL (<5 mg/dL bila ada tofi).", "eso": "Alopurinol: SJS/TEN (terutama pada alel HLA-B*5801).", "ki": "Jangan menghentikan alopurinol jika serangan akut muncul saat pasien sudah rutin meminumnya; tambahkan obat antiinflamasi.", "rumus": "Berikan profilaksis flare (kolkisin 0,6 mg/hari atau NSAID dosis rendah) selama 3-6 bulan pertama saat memulai ULT.", "poin": "Febuksostat memiliki peringatan kardiovaskular dibanding alopurinol."}}, {"id": "RA-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Rheumatoid Arthritis", "diff": "sedang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang perempuan 39 tahun didiagnosis Rheumatoid Arthritis aktif dengan nyeri dan kaku sendi simetris pada pergelangan tangan serta jari selama 2 bulan. Terapi DMARD konvensional lini pertama beserta suplemen wajib untuk menekan efek sampingnya adalah...", "options": ["Metotreksat seminggu sekali + asam folat", "Hidroksiklorokuin + vitamin D", "Sulfasalazin + piridoksin", "Leflunomid + kalsium", "Adalimumab + sianokobalamin"], "answer": 0, "distractors": ["Benar: Metotreksat (7,5-25 mg/minggu) adalah anchor drug / lini pertama DMARD pada RA, wajib disertai asam folat (5 mg/minggu atau 1 mg/hari) untuk mencegah mukositis dan hepatotoksisitas.", "Hidroksiklorokuin dipilih untuk RA sangat ringan atau SLE.", "Sulfasalazin bukan kombinasi standar dengan piridoksin.", "Leflunomid adalah alternatif bila intoleran metotreksat.", "Adalimumab (anti-TNF) adalah bDMARD lini kedua bila respons csDMARD tidak adekuat."], "hacep": {"ringkasan": "Lini 1 RA -> csDMARD: Metotreksat (MTX) sekali seminggu + Asam folat (bridging dengan kortikosteroid dosis rendah jangka pendek). Gagal MTX -> tambah/ganti Leflunomid/Sulfasalazin atau bDMARD (etanercept, adalimumab).", "mekanisme": "MTX menghambat DHFR dan meningkatkan adenosin ekstraseluler yang bersifat antiinflamasi.", "dosis": "MTX 7,5-25 mg SEKALI SEMINGGU (kesalahan minum tiap hari bersifat fatal!).", "eso": "MTX: hepatotoksisitas, mielosupresi, pneumonitis; Hidroksiklorokuin: retinopati (pantau mata).", "ki": "MTX dan leflunomid kontraindikasi mutlak pada kehamilan (teratogenik); skrining TB laten wajib sebelum memulai bDMARD (anti-TNF).", "rumus": "Washout leflunomid sebelum kehamilan menggunakan kolestiramin.", "poin": "Hidroksiklorokuin dan sulfasalazin aman dilanjutkan selama kehamilan."}}, {"id": "OSTP-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Osteoporosis", "diff": "sedang", "kind": "nonhitungan", "aspect": "Monitoring & ESO", "vignette": "Seorang perempuan pascamenopause usia 64 tahun dengan skor T BMD -2,8 mendapat terapi alendronat 70 mg sekali seminggu. Konseling cara minum obat yang wajib disampaikan apoteker untuk mencegah esofagitis erosif adalah...", "options": ["Minum malam sebelum tidur bersama susu", "Minum pagi perut kosong dengan segelas air putih, tetap tegak >=30 menit", "Kunyah tablet sebelum makan pagi", "Minum bersamaan dengan suplemen kalsium dan vitamin D", "Minum sesudah sarapan lalu berbaring 15 menit"], "answer": 1, "distractors": ["Susu menghambat absorpsi bifosfonat dan berbaring memicu refluks esofagus.", "Benar: Bifosfonat oral diminum pagi hari saat bangun tidur (perut kosong) dengan 1 gelas penuh air putih biasa, dan pasien wajib duduk/berdiri tegak minimal 30 menit (60 menit untuk ibandronat) sebelum makan/minum lain.", "Tablet alendronat tidak boleh dikunyah atau diisap karena mengiritasi mukosa orofaring.", "Kalsium dan antasida mengkelat bifosfonat sehingga gagal diabsorpsi.", "Berbaring segera setelah minum obat memicu ulserasi esofagus."], "hacep": {"ringkasan": "Osteoporosis (T-score <= -2,5) -> Lini 1: Bifosfonat (Alendronat 70 mg/minggu, Risedronat 35 mg/minggu, Zoledronat IV/tahun) + Kalsium (1.000-1.200 mg) & Vitamin D (800-1.000 IU). Risiko fraktur sangat tinggi -> Teriparatide/Romosozumab/Denosumab.", "mekanisme": "Bifosfonat berikatan dengan hidroksiapatit tulang dan menginduksi apoptosis osteoklas.", "dosis": "Drug holiday bifosfonat dipertimbangkan setelah 5 tahun terapi oral (3 tahun IV) pada risiko rendah-sedang.", "eso": "Esofagitis, osteonekrosis rahang (ONJ), fraktur femur atipikal.", "ki": "Akalasia/striktur esofagus, ketidakmampuan duduk tegak 30 menit, CrCl <30-35 mL/menit.", "rumus": "T-score normal >= -1,0; Osteopenia -1,0 s/d -2,5; Osteoporosis <= -2,5.", "poin": "Denosumab (inhibitor RANKL) aman pada gangguan ginjal berat, namun penghentian mendadak memicu fraktur vertebra rebound."}}, {"id": "OA-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Osteoarthritis", "diff": "gampang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang pria 68 tahun dengan osteoartritis lutut kanan mengeluh nyeri sendi saat berjalan. Pasien memiliki riwayat penyakit jantung koroner dan ulkus peptikum. Terapi farmakologis topikal/oral awal yang paling aman direkomendasikan adalah...", "options": ["Ketorolak 10 mg 3x1", "Diklofenak gel topikal atau parasetamol oral", "Piroksikam 20 mg 1x1", "Selekoksib 200 mg 2x1", "Asam mefenamat 500 mg 3x1"], "answer": 1, "distractors": ["Ketorolak berisiko tinggi perdarahan GI dan toksisitas ginjal/kardiovaskular.", "Benar: NSAID topikal (diklofenak gel) pada OA lutut/tangan memberikan efektivitas lokal dengan paparan sistemik minimal sehingga aman untuk pasien komorbid GI dan kardiovaskular.", "Piroksikam memiliki waktu paruh panjang dan risiko tukak lambung tertinggi.", "Selekoksib (COX-2 selektif) dikontraindikasikan pada riwayat PJK/infark miokard.", "Asam mefenamat meningkatkan risiko perdarahan ulang pada ulkus peptikum."], "hacep": {"ringkasan": "OA Lutut/Tangan -> Non-farmakologi (penurunan BB, olahraga) + NSAID topikal (diklofenak) atau Parasetamol. Bila perlu NSAID oral: pasien risiko GI tinggi -> Selekoksib atau NSAID non-selektif + PPI; risiko CV tinggi -> Naproksen + PPI (hindari COX-2 selektif).", "mekanisme": "Inhibisi enzim siklooksigenase (COX-1/COX-2) menurunkan sintesis prostaglandin mediator nyeri.", "dosis": "Duloksetin merupakan pilihan lini lanjut pada OA kronis dengan nyeri sentral.", "eso": "NSAID non-selektif: ulkus peptikum, AKI; COX-2 selektif: trombosis kardiovaskular.", "ki": "Semua NSAID (kecuali aspirin dosis rendah) hindari pasca-CABG dan pada CKD berat.", "rumus": "Dosis maksimal parasetamol dewasa: 4 gram/hari (2-3 g/hari pada gangguan hati).", "poin": "Glukosamin dan kondroitin tidak direkomendasikan secara rutin oleh pedoman ACR terbaru."}}, {"id": "ANT-01", "domain": "Farmakoterapi & Farmasi Klinis", "topic": "Antidotum & Toksikologi Klinik", "diff": "sedang", "kind": "nonhitungan", "aspect": "Pemilihan Obat", "vignette": "Seorang pria 38 tahun petani dibawa ke IGD dalam kondisi hipersalivasi, lakrimasi, miosis pinpoint, bradikardia, dan bronkorea berat setelah menyemprot pestisida organofosfat. Antidotum spesifik yang harus segera diberikan adalah...", "options": ["Nalokson dan flumazenil", "Atropin sulfat dan pralidoksim", "N-asetilsistein dan natrium bikarbonat", "Deferoksamin dan dimerkaprol", "Fisostigmin dan glukagon"], "answer": 1, "distractors": ["Nalokson untuk opioid; flumazenil untuk benzodiazepin.", "Benar: Keracunan organofosfat (krisis kolinergik SLUDGE) diterapi dengan atropin sulfat (antimuskarinik) + pralidoksim (reaktivator asetilkolinesterase sebelum aging).", "N-asetilsistein untuk parasetamol; Na bikarbonat untuk antidepresan trisiklik/salisilat.", "Deferoksamin untuk besi; dimerkaprol untuk arsen/merkuri.", "Fisostigmin adalah inhibitor kolinesterase untuk keracunan antikolinergik (kebalikan organofosfat)."], "hacep": {"ringkasan": "Daftar Antidotum Wajib UKAI: Parasetamol -> N-asetilsistein; Opioid -> Nalokson; Benzodiazepin -> Flumazenil; Organofosfat -> Atropin + Pralidoksim; Metanol/Etilen glikol -> Fomepizol / Etanol; beta-blocker -> Glukagon; Digoksin -> Digoxin immune Fab; Besi -> Deferoksamin; Sianida -> Hidroksokobalamin / Na nitrit + Na tiosulfat; Heparin -> Protamin; Warfarin -> Vit K1; INH -> Piridoksin.", "mekanisme": "Atropin memblokir reseptor muskarinik secara kompetitif; Pralidoksim memutus ikatan organofosfat-asetilkolinesterase.", "dosis": "Atropin 1-2 mg IV tiap 5-10 menit hingga sekresi bronkus kering (atropinisasi).", "eso": "Atropin berlebih memicu takikardia, mulut kering, retensi urin, delirium.", "ki": "Flumazenil kontraindikasi pada pasien yang juga mengonsumsi antidepresan trisiklik (risiko kejang refrakter).", "rumus": "Rumack-Matthew nomogram digunakan pada keracunan parasetamol akut (kadar serum 4 jam pascatelan >150 mcg/mL).", "poin": "Keracunan antikolinergik (kecubung/atropin) -> Fisostigmin; Keracunan kolinergik (organofosfat) -> Atropin."}}, {"id": "SOL-01", "domain": "Pharmaceutical Science", "topic": "Sediaan Solid", "diff": "sedang", "kind": "nonhitungan", "aspect": "Formulasi & Evaluasi", "vignette": "Pada pencetakan tablet salut gula parasetamol, bagian IPC menemukan mahkota atas tablet terkelupas secara horizontal sesaat setelah keluar dari die. Penyebab utama cacat tablet dan solusi formulasinya adalah...", "options": ["Viskositas penyalut terlalu tinggi; encerkan larutan", "Udara terjebak dalam granul dan kurang pengikat; gunakan pre-compression & tambah binder", "Lubrikan terlalu sedikit; tambah Mg stearat hingga 5%", "Kadar air granul terlalu tinggi; keringkan hingga 0%", "Disintegran berlebih; kurangi sodium starch glycolate"], "answer": 1, "distractors": ["Viskositas penyalut tinggi memicu orange peel effect saat coating.", "Benar: Capping disebabkan udara terjebak, fines berlebihan, atau kurang pengikat; diatasi dengan pre-compression, menambah pengikat, dan menurunkan kecepatan mesin.", "Mg stearat 5% justru memperparah capping karena sifat hidrofobik melemahkan ikatan antargranul.", "Granul terlalu kering (0%) menghilangkan ikatan plastik sehingga memicu capping.", "Disintegran memengaruhi waktu hancur, bukan ikatan mekanis saat kompresi."], "hacep": {"ringkasan": "Cacat tablet: Capping (mahkota lepas), Lamination (terbelah berlapis), Sticking/Picking (lengket di punch), Chipping (tepi gompal), Mottling (warna belang).", "mekanisme": "Ekspansi udara terjebak saat tekanan punch dilepas mematahkan ikatan tablet.", "dosis": "Lubrikan Mg stearat ideal: 0,25-2%; Glidan (talk/aerosil): 0,1-1%.", "eso": "Friabilitas >1% gagal uji kompendial.", "ki": "Hindari pencampuran lubrikan terlalu lama (over-blending) karena membentuk film hidrofobik.", "rumus": "Syarat friabilitas tablet konvensional <=1,0%.", "poin": "Granulasi basah: zat aktif tahan panas & lembab; Granulasi kering (slugging/roller compaction): tidak tahan panas & lembab."}}, {"id": "EKS-01", "domain": "Pharmaceutical Science", "topic": "Eksipien Sediaan Farmasi", "diff": "sedang", "kind": "nonhitungan", "aspect": "Formulasi & Evaluasi", "vignette": "Seorang formulator merancang tablet orodispersible (ODT) ketoprofen yang harus hancur dalam rongga mulut dalam waktu kurang dari 30 detik tanpa air. Superdisintegran yang paling tepat ditambahkan pada formula tersebut adalah...", "options": ["HPMC K100M", "Croscarmellose sodium atau sodium starch glycolate", "Etil selulosa", "Magnesium stearat", "Polietilen glikol 6000"], "answer": 1, "distractors": ["HPMC K100M adalah matriks pembentuk gel untuk sediaan lepas lambat (sustained release).", "Benar: Croscarmellose sodium, crospovidone, dan sodium starch glycolate (Primogel) adalah superdisintegran dengan daya pengembangan (swelling) dan wicking sangat cepat.", "Etil selulosa adalah polimer hidrofobik untuk penyalutan lepas lambat.", "Magnesium stearat adalah lubrikan hidrofobik yang memperlambat waktu hancur.", "PEG 6000 umumnya sebagai basis supositoria atau pembawa dispersi padat."], "hacep": {"ringkasan": "Eksipien Kunci: Pengisi (laktosa, mikrokristalin selulosa/Avicel), Pengikat (PVP, HPMC, amilum), Superdisintegran (croscarmellose Na, crospovidone, Na starch glycolate), Lubrikan (Mg stearat), Glidan (koloidal silikon dioksida/Aerosil), Suspending agent (CMC-Na, xanthan gum, tragakan).", "mekanisme": "Superdisintegran menarik air masuk via kapilaritas (wicking) dan mengembang cepat memecah ikatan tablet.", "dosis": "Superdisintegran: 2-8%; Pengawet nipagin/metilparaben: 0,02-0,3%.", "eso": "Laktosa inkompatibel dengan amina primer (reaksi Maillard -> pencoklatan).", "ki": "Propilen glikol/benzil alkohol dosis tinggi dihindari pada neonatus.", "rumus": "Kadar air granul ideal: 2-4%.", "poin": "Avicel (MCC) bersifat multifungsi: pengisi, pengikat kering, sekaligus penghancur."}}, {"id": "EVAL-01", "domain": "Pharmaceutical Science", "topic": "Evaluasi Sediaan Farmasi", "diff": "sedang", "kind": "hitungan", "aspect": "Perhitungan", "vignette": "Pada uji disolusi tahap S1 (6 tablet) sediaan tablet lepas segera dengan spesifikasi Q = 80% dalam 30 menit, diperoleh hasil kadar terlarut masing-masing tablet: 86%, 84%, 88%, 82%, 85%, dan 87%. Berdasarkan kriteria keberterimaan Farmakope Indonesia, keputusan mutu batch tersebut adalah...", "options": ["Tidak memenuhi syarat karena ada tablet <90%", "Memenuhi syarat tahap S1 karena tiap unit >= Q + 5%", "Lanjut ke tahap S2 (tambah 6 tablet)", "Lanjut ke tahap S3 (tambah 12 tablet)", "Ditolak karena rata-rata <90%"], "answer": 2, "distractors": ["Syarat S1 adalah >= Q + 5% (85%), atau bila ada yang di bawah Q+5% baru lanjut S2.", "Batas S1 adalah Q + 5% = 85%. Karena ada unit 84% dan 82% (<85%), S1 belum memenuhi syarat.", "Benar: Kriteria S1 (6 unit) mewajibkan tiap unit >= Q + 5% (85%). Karena ada unit 82% dan 84% (<85%), pengujian dilanjutkan ke tahap S2 (tambah 6 unit).", "Tahap S3 baru dilakukan bila tahap S2 belum memenuhi syarat.", "Rata-rata 85,3% memang >80%, namun S1 mensyaratkan setiap unit individu >= Q + 5%."], "calcSteps": {"data": "Jumlah tablet S1 = 6, Nilai Q = 80%, Nilai terukur = 86%, 84%, 88%, 82%, 85%, 87%", "rumus": "Syarat Lulus S1: Setiap unit >= Q + 5%", "langkah": "1. Hitung batas S1 = 80% + 5% = 85%\n2. Cek tiap tablet: 84% < 85% dan 82% < 85%\n3. Karena belum memenuhi S1, lanjut tahap S2 (6 tablet tambahan).", "hasil": "Lanjut ke tahap S2", "trik": "Hafal batas Disolusi FI: S1 (6 tab): tiap unit >= Q+5%; S2 (12 tab): rata-rata >= Q dan tidak ada < Q-15%; S3 (24 tab): rata-rata >= Q, maks 2 unit < Q-15%, tidak ada < Q-25%."}, "hacep": {"ringkasan": "Evaluasi Tablet FI: Keseragaman kandungan (bila zat aktif <25 mg atau <25% bobot; syarat AV <=15,0 pada L1=10 tab), Keragaman bobot (>=25 mg & >=25%), Waktu hancur tablet tidak bersalut (<=15 menit), Friabilitas (<=1,0%).", "mekanisme": "Uji disolusi mengevaluasi kecepatan pelarutan zat aktif sebagai prediktor bioavailabilitas in vivo.", "dosis": "Volume sedimentasi suspensi F = Vu / Vo (ideal mendekati 1).", "eso": "Kegagalan AV >15,0 pada L1 mengharuskan pengujian 20 unit tambahan (L2).", "ki": "Tablet salut enterik tidak boleh hancur dalam medium asam HCl 0,1 N selama 2 jam, dan harus hancur dalam dapar fosfat pH 6,8 dalam <=60 menit.", "rumus": "Carr's Index (%) = [(rho_tapped - rho_bulk) / rho_tapped] x 100% (aliran baik <=15%).", "poin": "Hausner Ratio = rho_tapped / rho_bulk (aliran baik <=1,18)."}}, {"id": "SEM-01", "domain": "Pharmaceutical Science", "topic": "Sediaan Semisolid", "diff": "sedang", "kind": "hitungan", "aspect": "Perhitungan", "vignette": "Seorang apoteker akan membuat 100 gram krim emulsi M/A menggunakan kombinasi emulgator Span 80 (HLB 4,3) dan Tween 80 (HLB 15,0) sebanyak 5% dari total bobot sediaan. Jika HLB butuh fase minyak adalah 10,72, berapakah bobot Tween 80 yang harus ditimbang?", "options": ["2,0 gram", "2,5 gram", "3,0 gram", "3,5 gram", "4,0 gram"], "answer": 2, "distractors": ["2,0 gram adalah bobot Span 80, bukan Tween 80.", "2,5 gram adalah jika perbandingan keduanya 50:50.", "Benar: Total emulgator = 5% x 100 g = 5 g. Fraksi Tween 80 = (10,72 - 4,3) / (15,0 - 4,3) = 6,42 / 10,7 = 0,6 -> 0,6 x 5 g = 3,0 gram.", "3,5 gram keliru pada selisih HLB.", "4,0 gram keliru pada pembagian total emulgator."], "calcSteps": {"data": "Total krim = 100 g, Emulgator = 5% (5 g), HLB Tween = 15,0, HLB Span = 4,3, HLB butuh = 10,72", "rumus": "Fraksi HLB Tinggi = (HLB_butuh - HLB_rendah) / (HLB_tinggi - HLB_rendah)", "langkah": "1. Total emulgator = 5% x 100 g = 5 g\n2. Fraksi Tween 80 = (10,72 - 4,3) / (15,0 - 4,3) = 6,42 / 10,7 = 0,60 (60%)\n3. Bobot Tween 80 = 60% x 5 g = 3,0 g (Span 80 = 2,0 g)", "hasil": "3,0 gram", "trik": "Gunakan metode aligasi silang: 10,72 - 4,3 = 6,42 bagian Tween; 15,0 - 10,72 = 4,28 bagian Span (rasio 6:4)."}, "hacep": {"ringkasan": "Basis Salep: Hidrokarbon (vaselin, parafin - oklusif, sukar dicuci), Serap (adeps lanae, lanolin), Tercuci air (vanishing cream M/A), Larut air (PEG).", "mekanisme": "Emulgator menurunkan tegangan antarmuka fase minyak dan air sehingga mencegah koalesensi.", "dosis": "HLB 3-6: emulgator A/M; HLB 8-18: emulgator M/A.", "eso": "Instabilitas emulsi: creaming (reversibel), cracking/coalescence (ireversibel), inversi fase.", "ki": "Basis hidrokarbon tidak digunakan pada luka eksudatif basah.", "rumus": "W1 x HLB1 + W2 x HLB2 = (W1 + W2) x HLB_campuran.", "poin": "Aliran tiksotropik (pseudoplastis + gel-sol-gel) adalah sifat reologi ideal untuk sediaan suspensi dan semisolid topikal."}}, {"id": "LIQ-01", "domain": "Pharmaceutical Science", "topic": "Sediaan Liquid", "diff": "sedang", "kind": "nonhitungan", "aspect": "Formulasi & Evaluasi", "vignette": "Pada pengembangan suspensi antasida, bagian formulasi memilih sistem flokulasi terkendali daripada sistem deflokulasi. Keunggulan utama sistem suspensi flokulasi dibanding deflokulasi adalah...", "options": ["Laju pengendapan partikel sangat lambat", "Endapan yang terbentuk mudah didispersikan kembali (tidak membentuk cake keras)", "Penampilan sediaan tetap jernih dalam waktu lama", "Partikel terdispersi secara individual tanpa ikatan lemah", "Tidak memerlukan penambahan wetting agent"], "answer": 1, "distractors": ["Laju pengendapan lambat adalah ciri suspensi deflokulasi.", "Benar: Pada suspensi flokulasi, partikel membentuk agregat longgar (flok) yang cepat mengendap namun volume endapannya besar dan mudah dikocok ulang tanpa caking.", "Cairan tetap keruh lebih lama pada sistem deflokulasi karena pengendapan sangat lambat.", "Partikel terdispersi individual adalah definisi sistem deflokulasi.", "Wetting agent (surfaktan/gliserin) tetap dibutuhkan untuk membasahi serbuk hidrofobik."], "hacep": {"ringkasan": "Flokulasi: endapan cepat terbentuk, volume sedimentasi besar, tidak caking, mudah didispersikan ulang. Deflokulasi: endapan lambat, supernatan keruh, membentuk cake keras (ireversibel).", "mekanisme": "Flocculating agent (elektrolit, surfaktan, polimer hidrofilik) menurunkan potensial zeta secukupnya agar terbentuk ikatan van der Waals longgar.", "dosis": "Kosolven (etanol, gliserin, propilen glikol) menurunkan konstanta dielektrik pelarut untuk meningkatkan kelarutan zat sukar larut air.", "eso": "Crystal growth (Ostwald ripening) akibat fluktuasi suhu penyimpanan.", "ki": "Jangan menyimpan sirup pekat pada suhu terlalu dingin bila berisiko kristalisasi sukrosa (cap-locking).", "rumus": "Hukum Stokes: v = d^2 (rho_s - rho_0) g / (18 eta).", "poin": "Memperkecil ukuran partikel (d) dan meningkatkan viskositas (eta) memperlambat laju sedimentasi."}}, {"id": "STER-01", "domain": "Pharmaceutical Science", "topic": "Sediaan Steril", "diff": "sedang", "kind": "hitungan", "aspect": "Perhitungan", "vignette": "Seorang apoteker akan membuat 100 mL sediaan tetes mata isotonis yang mengandung atropin sulfat 1% (nilai ekivalensi NaCl / E = 0,13). Berapa gram NaCl yang harus ditambahkan agar larutan menjadi isotonis?", "options": ["0,13 gram", "0,55 gram", "0,77 gram", "0,90 gram", "1,03 gram"], "answer": 2, "distractors": ["0,13 gram adalah kesetaraan NaCl dari 1 g atropin sulfat, belum dikurangkan dari 0,90 g.", "0,55 gram keliru menghitung bobot zat aktif.", "Benar: Kebutuhan NaCl isotonis 100 mL = 0,90 g. Atropin sulfat 1% = 1 g -> setara 1 x 0,13 = 0,13 g NaCl. NaCl ditambahkan = 0,90 - 0,13 = 0,77 gram.", "0,90 gram adalah tanpa pengurangan ekivalensi zat aktif.", "1,03 gram terjadi karena dijumlahkan (0,90 + 0,13)."], "calcSteps": {"data": "Volume = 100 mL, Atropin sulfat = 1% (1 g/100 mL), E = 0,13", "rumus": "W_NaCl = (0,9% x V) - (W_obat x E)", "langkah": "1. NaCl isotonis untuk 100 mL = 0,90 g\n2. Kesetaraan NaCl obat = 1 g x 0,13 = 0,13 g\n3. NaCl yang ditambahkan = 0,90 - 0,13 = 0,77 gram", "hasil": "0,77 gram", "trik": "Ingat 0,9% = 0,9 gram per 100 mL. Tinggal kurangi 0,90 dengan (gram obat x E)."}, "hacep": {"ringkasan": "Sterilisasi Akhir: Panas basah/autoklaf (121C, 15 menit - zat tahan panas & lembab), Panas kering/oven (160-180C, 1-2 jam - minyak/serbuk tahan panas), Filtrasi membran 0,22 um (zat termolabil).", "mekanisme": "Autoklaf mendenaturasi protein mikroorganisme menggunakan uap jenuh bertekanan.", "dosis": "Uji pirogen: LAL test (Limulus Amebocyte Lysate - mendeteksi endotoksin bakteri Gram negatif) atau uji kelinci.", "eso": "Larutan hipotonis memicu hemolisis eritrosit; hipertonis memicu krenasi.", "ki": "Pengawet (benzalkonium klorida) dilarang pada injeksi volume besar (>100 mL / LVP), intratekal, dan intraokular.", "rumus": "Penurunan titik beku: W = (0,52 - a) / b.", "poin": "Kelas kebersihan CPOB steril: Kelas A (LAF - pengisian aseptis), Kelas B (latar belakang Kelas A), Kelas C & D (penyiapan larutan/komponen)."}}, {"id": "SITO-01", "domain": "Pharmaceutical Science", "topic": "Sediaan Sitotoksik", "diff": "sedang", "kind": "nonhitungan", "aspect": "Penguasaan Materi", "vignette": "Dalam penyiapan rekonstitusi sediaan injeksi siklofosfamid dan doksorubisin di instalasi farmasi rumah sakit, standar fasilitas ruang bersih dan lemari pengaman yang wajib digunakan untuk melindungi petugas serta produk adalah...", "options": ["Horizontal Laminar Air Flow (HLAF) bertekanan positif", "Cytotoxic Safety Cabinet / Vertical BSC Kelas II Tipe B2 bertekanan negatif", "Ruang Kelas D tanpa HEPA filter", "Fume hood kimia biasa bertekanan positif", "Vertical LAF bertekanan positif terhadap koridor"], "answer": 1, "distractors": ["Horizontal LAF meniupkan udara langsung ke arah wajah petugas sehingga sangat berbahaya untuk sitostatika.", "Benar: Penanganan sediaan sitotoksik wajib dilakukan di dalam Cytotoxic Safety Cabinet / Vertical BSC Kelas II Tipe B2 (100% exhaust keluar) dengan ruang bertekanan negatif terhadap ruang antara.", "Ruang Kelas D tidak memenuhi persyaratan sterilitas aseptis.", "Fume hood biasa tidak memiliki HEPA filter vertikal untuk menjaga sterilitas produk.", "Tekanan positif digunakan untuk non-sitotoksik steril, sedangkan sitotoksik wajib tekanan negatif agar aerosol obat tidak keluar."], "hacep": {"ringkasan": "Handling Sitotoksik: Vertical BSC Kelas II Tipe B2 / Isolator + ruang bertekanan negatif + APD lengkap (2 lapis sarung tangan nitril bebas bedak, gaun impermeabel, masker N95, kacamata pelindung).", "mekanisme": "Aliran udara vertikal ke bawah dan pembuangan penuh (total exhaust) mencegah paparan aerosol karsinogenik/teratogenik.", "dosis": "Limbah sitotoksik dimasukkan ke kantong plastik/wadah ungu dan dimusnahkan di insinerator suhu >=1.000C.", "eso": "Ekstravasasi antrasiklin (doksorubisin) -> antidotum deksrazoksan IV atau kompres dingin; Ekstravasasi vinka alkaloid (vinkristin) -> kompres hangat + hialuronidase.", "ki": "Petugas hamil atau menyusui dilarang melakukan rekonstitusi obat sitotoksik.", "rumus": "Siklofosfamid memicu sistitis hemoragik akibat metabolit akrolein -> cegah dengan Mesna + hidrasi.", "poin": "Bila terjadi tumpahan (spill), gunakan Cytotoxic Spill Kit dan bersihkan dari area luar menuju ke dalam."}}, {"id": "BA-01", "domain": "Pharmaceutical Science", "topic": "Farmasi Bahan Alam", "diff": "gampang", "kind": "nonhitungan", "aspect": "Penguasaan Materi", "vignette": "Sebuah industri obat tradisional mengembangkan kapsul ekstrak meniran (Phyllanthus niruri) yang telah dibuktikan keamanan dan khasiatnya melalui uji praklinik pada hewan serta uji klinik pada manusia, dan bahan bakunya telah terstandarisasi. Kategori obat bahan alam tersebut menurut BPOM adalah...", "options": ["Jamu", "Obat Herbal Terstandar (OHT)", "Fitofarmaka", "Suplemen Kesehatan", "Simplisia Nabati"], "answer": 2, "distractors": ["Jamu hanya dibuktikan berdasarkan data empiris turun-temurun.", "OHT telah lolos uji praklinik dan standardisasi bahan baku, tetapi belum melewati uji klinik pada manusia.", "Benar: Fitofarmaka telah melewati uji praklinik dan uji klinik pada manusia serta menggunakan bahan baku dan produk jadi yang terstandarisasi.", "Suplemen kesehatan bertujuan melengkapi kebutuhan zat gizi/non-gizi.", "Simplisia adalah bahan alamiah yang belum mengalami pengolahan."], "hacep": {"ringkasan": "3 Golongan Obat Bahan Alam Indonesia: Jamu (empiris - logo ranting daun hijau), OHT (uji praklinik + standardisasi bahan - logo 3 bintang hijau), Fitofarmaka (uji praklinik + uji klinik + standardisasi bahan & produk - logo jari-jari daun/kristal salju).", "mekanisme": "Senyawa marker (penanda) digunakan untuk menjamin konsistensi mutu dan kadar ekstrak.", "dosis": "Parameter spesifik ekstrak: identitas, organoleptis, senyawa terlarut, kadar senyawa marker. Non-spesifik: susut pengeringan, kadar abu, cemaran mikroba/logam berat.", "eso": "Kontaminasi aflatoksin atau residu pelarut organik (hanya etanol & air yang diizinkan untuk ekstraksi OBA tanpa batasan khusus).", "ki": "Bahan Kimia Obat (BKO) dilarang keras ditambahkan ke dalam jamu/OHT/fitofarmaka.", "rumus": "Rendemen (%) = (Bobot ekstrak kental / Bobot simplisia kering) x 100%.", "poin": "Contoh Fitofarmaka Indonesia: Stimuno (Phyllanthus niruri), Tensigard, X-Gra, Rheumaneer, Nodiar, Inlacin, Redacid."}}, {"id": "CPOB-01", "domain": "Pharmaceutical Science", "topic": "CPOB", "diff": "sedang", "kind": "nonhitungan", "aspect": "Penguasaan Materi", "vignette": "Sebuah industri farmasi akan memproduksi tablet dengan formula dan proses manufaktur yang sama persis seperti batch sebelumnya tanpa perubahan. Sebelum produk dipasarkan, validasi proses yang dilakukan pada 3 batch berurutan skala komersial disebut...", "options": ["Validasi Prospektif", "Validasi Konkuren", "Validasi Retrospektif", "Kualifikasi Kinerja (PQ)", "Validasi Pembersihan"], "answer": 0, "distractors": ["Benar: Validasi prospektif dilakukan sebelum produk baru/formula baru dipasarkan menggunakan minimal 3 batch berurutan skala produksi.", "Validasi konkuren dilakukan bersamaan dengan distribusi rutin untuk produk yang jarang diproduksi atau perubahan tervalidasi.", "Validasi retrospektif didasarkan pada data historis batch yang sudah diproduksi (sudah tidak dianjurkan untuk produk baru).", "PQ memastikan peralatan berfungsi sesuai spesifikasi dengan beban simulasi/produk.", "Validasi pembersihan memastikan residu produk sebelumnya tidak mengontaminasi batch berikutnya."], "hacep": {"ringkasan": "Urutan Kualifikasi CPOB: URS -> DQ (Design) -> IQ (Installation) -> OQ (Operational) -> PQ (Performance). Validasi Proses: Prospektif (3 batch sebelum edar), Konkuren, Ongoing Process Verification.", "mekanisme": "QA (Pemastian Mutu) memastikan seluruh sistem mutu berjalan (meluluskan batch); QC (Pengawasan Mutu) melakukan pengujian laboratorium bahan awal, IPC, dan produk jadi.", "dosis": "MACO (Maximum Allowable Carry Over) digunakan untuk menghitung batas residu pada validasi pembersihan.", "eso": "Penyimpangan kritis (OOS/deviasi) wajib diinvestigasi melalui CAPA (Corrective and Preventive Action).", "ki": "Produksi antibiotik beta-laktam (penisilin) dan hormon seks/sitostatika wajib menggunakan fasilitas bangunan dan sistem tata udara (HVAC) terpisah.", "rumus": "Pergantian udara (Air Change per Hour / ACH) Kelas E (umum): 5-20x/jam; Kelas B/C: >=20x/jam.", "poin": "Kepala Produksi, Kepala QC, dan Kepala QA harus dijabat oleh apoteker purnawaktu yang berbeda dan independen."}}, {"id": "AN-01", "domain": "Pharmaceutical Science", "topic": "Metode Analisis & Kimia Farmasi", "diff": "sedang", "kind": "hitungan", "aspect": "Perhitungan", "vignette": "Bagian QC menimbang 80 mg serbuk amoksisilin lalu melarutkannya hingga 100 mL. Sebanyak 5 mL larutan dipipet dan diencerkan hingga 100 mL. Absorbansi pada spektrofotometer UV terbaca 0,720 dengan persamaan kurva baku y = 0,02x + 0,02 (x dalam ppm). Persen kadar amoksisilin dalam sampel adalah...", "options": ["75,00%", "80,00%", "85,00%", "87,50%", "92,50%"], "answer": 3, "distractors": ["75,00% keliru pada perhitungan x.", "80,00% keliru pada faktor pengenceran.", "85,00% terjadi jika intersep 0,02 tidak dikurangkan.", "Benar: C_teoritis = (80 mg/0,1 L)/20 = 40 ppm; x = (0,720 - 0,02)/0,02 = 35 ppm; %Kadar = 35/40 x 100% = 87,50%.", "92,50% terjadi jika intersep dijumlahkan."], "calcSteps": {"data": "Massa = 80 mg, V1 = 100 mL (0,1 L), Pengenceran = 5 mL -> 100 mL (FP = 20x), y = 0,720, y = 0,02x + 0,02", "rumus": "%Kadar = (C_terukur / C_teoritis) x 100%", "langkah": "1. C_awal = 80 mg / 0,1 L = 800 ppm\n2. C_teoritis = 800 / 20 = 40 ppm\n3. 0,720 = 0,02x + 0,02 -> x = 35 ppm\n4. %Kadar = (35 / 40) x 100% = 87,50%", "hasil": "87,50%", "trik": "Ubah mg/mL langsung ke ppm dengan dikali 1.000, lalu bagi FP."}, "hacep": {"ringkasan": "Kromatografi (HPLC/KCKT): Resolusi (Rs) >=1,5 (pemisahan puncak baik); Tailing factor (Tf) <=2,0; Jumlah lempeng teoritis (N) >=2.000.", "mekanisme": "HPLC fase terbalik (reversed-phase): fase diam non-polar (C18/ODS), fase gerak polar (air, metanol, asetonitril) -> senyawa polar terelusi lebih dulu.", "dosis": "Titrasi bebas air (TBA): untuk asam/basa sangat lemah menggunakan pelarut asam asetat glasial dan titran asam perklorat.", "eso": "Kompleksometri (EDTA): untuk penetapan kadar ion logam valensi 2/3 (Ca2+, Mg2+, Zn2+).", "ki": "Argentometri (AgNO3): untuk ion halida (Cl-, Br-, I-).", "rumus": "Rs = 2 (tR2 - tR1) / (W1 + W2).", "poin": "Semakin besar nilai Rs (>=1,5), semakin sempurna pemisahan dua puncak analit."}}, {"id": "VAL-01", "domain": "Pharmaceutical Science", "topic": "Validasi Metode Analisis", "diff": "sedang", "kind": "hitungan", "aspect": "Perhitungan", "vignette": "Pada validasi metode KCKT penetapan kadar natrium diklofenak, kurva kalibrasi memberikan persamaan y = 2500x + 120 dengan simpangan baku respon residual (SD) sebesar 750. Berapakah nilai Batas Kuantitasi (LOQ) metode analisis tersebut?", "options": ["0,90 ppm", "1,00 ppm", "3,00 ppm", "3,30 ppm", "10,0 ppm"], "answer": 2, "distractors": ["0,90 ppm adalah nilai Batas Deteksi (LOD = 3 x 750 / 2500).", "1,00 ppm adalah nilai LOD menggunakan faktor 3,3.", "Benar: LOQ = (10 x SD) / slope = (10 x 750) / 2500 = 7500 / 2500 = 3,00 ppm.", "3,30 ppm keliru menggabungkan rumus LOD dan LOQ.", "10,0 ppm keliru membagi dengan slope."], "calcSteps": {"data": "SD = 750, Slope (b) = 2500", "rumus": "LOD = (3,3 x SD) / b ; LOQ = (10 x SD) / b", "langkah": "1. LOQ = (10 x 750) / 2500\n2. LOQ = 7500 / 2500 = 3,00 ppm", "hasil": "3,00 ppm", "trik": "LOQ selalu sekitar 3 kali lipat dari nilai LOD (10 / 3,3 ~ 3)."}, "hacep": {"ringkasan": "Parameter Validasi (ICH Q2): Akurasi (% recovery 98-102%), Presisi (%RSD <=2,0%), Linearitas (r >=0,999), Spesifisitas/Selektivitas (Rs >=1,5), LOD (3,3*SD/b), LOQ (10*SD/b), Robustness.", "mekanisme": "Akurasi mengukur kedekatan hasil terhadap nilai sebenarnya; Presisi mengukur keterulangan antar pengukuran.", "dosis": "Uji kesesuaian sistem (SST) KCKT dilakukan dengan menginjeksikan larutan baku 5-6 kali (%RSD luas puncak <=2,0%).", "eso": "Drift waktu retensi menandakan ketidakstabilan komposisi fase gerak atau suhu kolom.", "ki": "Validasi penuh wajib untuk metode baru non-kompendial; metode farmakope cukup dilakukan verifikasi.", "rumus": "%Recovery = (Kadar terukur / Kadar teoritis) x 100%; %RSD = (SD / Rata-rata) x 100%.", "poin": "Kategori I: penetapan kadar komponen utama; Kategori II: uji cemaran/impuritas (wajib LOD/LOQ)."}}, {"id": "STAB-01", "domain": "Pharmaceutical Science", "topic": "Stabilitas & Pengujian Mutu", "diff": "sedang", "kind": "hitungan", "aspect": "Perhitungan", "vignette": "Larutan injeksi vitamin C terdegradasi mengikuti kinetika orde pertama dengan konstanta laju degradasi (k) sebesar 0,0021/hari pada suhu 25C. Waktu paruh (t1/2) sediaan tersebut adalah...", "options": ["165 hari", "238 hari", "330 hari", "476 hari", "693 hari"], "answer": 2, "distractors": ["165 hari adalah setengah dari t1/2.", "238 hari memakai pembilang 0,5.", "Benar: t1/2 orde 1 = 0,693 / k = 0,693 / 0,0021 = 330 hari.", "476 hari adalah 1 / 0,0021.", "693 hari keliru menganggap k = 0,001/hari."], "calcSteps": {"data": "Orde 1, k = 0,0021/hari", "rumus": "t1/2 = 0,693 / k", "langkah": "1. t1/2 = 0,693 / 0,0021 = 6930 / 21 = 330 hari", "hasil": "330 hari", "trik": "693 / 21 = 33, lalu geser desimal -> 330 hari."}, "hacep": {"ringkasan": "Orde 0 (suspensi): t1/2 = C0/2k, t90 = 0,1*C0/k. Orde 1 (larutan): t1/2 = 0,693/k, t90 = 0,105/k.", "mekanisme": "Uji stabilitas dipercepat ICH Zona IVb: 40C +/- 2C / RH 75% +/- 5% selama 6 bulan.", "dosis": "Uji jangka panjang (real-time) Zona IVb: 30C +/- 2C / RH 75% +/- 5% minimal 12 bulan.", "eso": "Kadar zat aktif turun <90% dari klaim etiket.", "ki": "BUD racikan non-steril mengandung air tanpa pengawet: 14 hari (2C-8C).", "rumus": "t90 Orde 1 = 0,105 / k.", "poin": "Uji stabilitas on-going dilakukan minimal 1 batch per tahun untuk setiap kekuatan dan jenis kemasan."}}, {"id": "PK-01", "domain": "Science & Basic Pharmacy Application", "topic": "Farmakokinetika Klinik", "diff": "sedang", "kind": "hitungan", "aspect": "Perhitungan", "vignette": "Seorang pria 60 tahun dengan berat badan 70 kg memiliki kadar serum kreatinin stabil 2,0 mg/dL. Berdasarkan rumus Cockcroft-Gault, berapakah perkiraan klirens kreatinin (CrCl) pasien tersebut?", "options": ["29,17 mL/menit", "33,06 mL/menit", "38,89 mL/menit", "45,20 mL/menit", "52,50 mL/menit"], "answer": 2, "distractors": ["29,17 mL/menit adalah jika dikalikan 0,85 (faktor perempuan).", "33,06 mL/menit keliru pada pembagi 72.", "Benar: CrCl = [(140 - 60) x 70] / (72 x 2,0) = 5600 / 144 = 38,89 mL/menit.", "45,20 mL/menit tidak sesuai usia 60 tahun.", "52,50 mL/menit jika SCr 1,5 mg/dL."], "calcSteps": {"data": "Usia = 60 th, BB = 70 kg, SCr = 2,0 mg/dL, Laki-laki", "rumus": "CrCl = [(140 - Usia) x BB] / (72 x SCr)", "langkah": "1. (140 - 60) x 70 = 5.600\n2. 72 x 2,0 = 144\n3. 5.600 / 144 = 38,89 mL/menit", "hasil": "38,89 mL/menit", "trik": "Sederhanakan 80/72 = 10/9 -> 700/18 = 38,89 mL/menit."}, "hacep": {"ringkasan": "Parameter PK: Vd = Dosis / C0; Cl = k x Vd; t1/2 = 0,693 / k; Css = R / Cl (R = laju infus); Loading dose = Css x Vd / (S x F).", "mekanisme": "Keadaan tunak (steady state) tercapai setelah 4-5 kali waktu paruh (t1/2).", "dosis": "Bioavailabilitas absolut (F) = (AUC_po x Dosis_iv) / (AUC_iv x Dosis_po).", "eso": "Obat indeks terapi sempit (fenitoin, digoksin, teofilin, vankomisin, aminoglikosida) butuh TDM.", "ki": "Fenitoin mengikuti kinetika non-linier (Michaelis-Menten) sehingga kenaikan dosis kecil memicu lonjakan kadar toksik.", "rumus": "CrCl Wanita = CrCl Pria x 0,85.", "poin": "Pemberian loading dose hanya bergantung pada Vd dan target Css, TIDAK dipengaruhi klirens ginjal."}}, {"id": "KEU-01", "domain": "Science & Basic Pharmacy Application", "topic": "Keuangan Apotek", "diff": "sedang", "kind": "hitungan", "aspect": "Perhitungan", "vignette": "Sebuah apotek mencatat total penjualan tahunan sebesar Rp1.200.000.000 dengan Harga Pokok Penjualan (HPP) sebesar Rp900.000.000 dan total biaya operasional tetap Rp180.000.000. Berapakah nilai Break-Even Point (BEP) rupiah apotek tersebut dalam setahun?", "options": ["Rp540.000.000", "Rp600.000.000", "Rp720.000.000", "Rp840.000.000", "Rp900.000.000"], "answer": 2, "distractors": ["Rp540.000.000 keliru menggunakan rasio HPP/Omzet sebagai pembagi.", "Rp600.000.000 keliru pada faktor margin.", "Benar: Rasio HPP = 900/1200 = 0,75 -> Margin kontribusi = 1 - 0,75 = 0,25 (25%). BEP = Biaya Tetap / Margin = 180.000.000 / 0,25 = Rp720.000.000.", "Rp840.000.000 tidak sesuai perhitungan BEP.", "Rp900.000.000 adalah nilai HPP tahunan."], "calcSteps": {"data": "Omzet = Rp1.200 jt, HPP = Rp900 jt, Biaya Tetap (FC) = Rp180 jt", "rumus": "BEP (Rp) = Biaya Tetap / (1 - HPP/Omzet)", "langkah": "1. Rasio HPP = 900 / 1200 = 0,75\n2. Margin = 1 - 0,75 = 0,25\n3. BEP = 180.000.000 / 0,25 = Rp720.000.000", "hasil": "Rp720.000.000", "trik": "Membagi dengan 0,25 sama dengan mengalikan 4: 180 juta x 4 = Rp720 juta."}, "hacep": {"ringkasan": "Keuangan Apotek: HJA = HNA x (1 + PPN 11%) x Faktor Jual; %HPP = (HPP / Omzet) x 100%; Laba Bersih = Laba Kotor - Biaya Operasional; ROI = (Laba Bersih / Modal) x 100%; PBP = Modal / Laba Bersih per tahun.", "mekanisme": "BEP adalah titik impas di mana total pendapatan sama dengan total biaya (laba = 0).", "dosis": "TOR (Turn Over Ratio) = HPP / Rata-rata Persediaan.", "eso": "TOR terlalu rendah menandakan penumpukan stok mati (dead stock).", "ki": "Jangan mencampur kas pribadi dengan kas operasional apotek.", "rumus": "HPP = Persediaan Awal + Pembelian Bersih - Persediaan Akhir.", "poin": "Jika faktor jual 1,25 (margin 20% dari HJA), maka %HPP = 1 / 1,25 = 80%."}}, {"id": "PENG-01", "domain": "Science & Basic Pharmacy Application", "topic": "Manajemen Pengadaan", "diff": "gampang", "kind": "nonhitungan", "aspect": "Penguasaan Materi", "vignette": "Rumah sakit pemerintah menyusun rencana pengadaan obat berdasarkan data penyakit terbanyak di poliklinik serta pedoman pengobatan standar nasional karena adanya pembukaan layanan spesialistik baru yang belum memiliki data riwayat pemakaian sebelumnya. Metode perencanaan yang digunakan adalah...", "options": ["Metode konsumsi", "Metode morbiditas (epidemiologi)", "Metode kombinasi konsinyasi", "Metode just-in-time murni", "Metode proxy konsumsi"], "answer": 1, "distractors": ["Metode konsumsi memerlukan data riil pemakaian obat periode lalu yang stabil.", "Benar: Metode morbiditas menghitung kebutuhan obat berdasarkan jumlah kasus penyakit dan standar terapi, ideal untuk layanan baru atau perubahan pola penyakit.", "Konsinyasi adalah sistem pembayaran titip jual, bukan metode perhitungan kebutuhan.", "Just-in-time adalah sistem pengiriman stok tanpa gudang besar.", "Proxy konsumsi mengekstrapolasi data konsumsi dari fasilitas lain yang setara."], "hacep": {"ringkasan": "Perencanaan: Konsumsi (data pemakaian lalu + koreksi kekosongan), Morbiditas (pola penyakit x standar pengobatan), Proxy Konsumsi (untuk RS baru memakai data RS pembanding). Pengadaan: E-catalogue/E-purchasing (JKN), Tender terbuka/terbatas, Pembelian langsung.", "mekanisme": "Menjamin ketersediaan obat tepat jenis, jumlah, mutu, dan waktu dengan biaya efisien.", "dosis": "Penerimaan barang wajib cek kesesuaian SP dengan faktur, nomor batch, dan tanggal kedaluwarsa (minimal 2 tahun kecuali sediaan khusus).", "eso": "Kekosongan obat (stockout) akibat keterlambatan pengadaan.", "ki": "Pengadaan dari luar jalur PBF resmi dilarang.", "rumus": "Kebutuhan = (Pemakaian rata-rata x periode) + Buffer stock - Sisa stok.", "poin": "SP Prekursor dan Obat-Obat Tertentu (OOT) menggunakan formulir SP khusus terpisah dari obat reguler."}}, {"id": "INV-01", "domain": "Science & Basic Pharmacy Application", "topic": "Pengendalian Inventori Farmasi", "diff": "sedang", "kind": "hitungan", "aspect": "Perhitungan", "vignette": "Pemakaian injeksi meropenem 1 g di IFRS adalah 300 vial per bulan (30 hari) dengan waktu tunggu pengiriman (lead time) 4 hari dan stok pengaman (safety stock) 50 vial. Titik pemesanan kembali (Reorder Point / ROP) adalah...", "options": ["60 vial", "70 vial", "80 vial", "90 vial", "120 vial"], "answer": 3, "distractors": ["60 vial keliru pada stok pengaman.", "70 vial keliru pada pemakaian harian.", "80 vial keliru pada lead time.", "Benar: Pemakaian harian = 300/30 = 10 vial/hari; ROP = (10 x 4) + 50 = 90 vial.", "120 vial adalah stok maksimum."], "calcSteps": {"data": "Pemakaian = 300 vial/30 hari, LT = 4 hari, SS = 50 vial", "rumus": "ROP = (d x LT) + SS", "langkah": "1. d = 300 / 30 = 10 vial/hari\n2. ROP = (10 x 4) + 50 = 90 vial", "hasil": "90 vial", "trik": "Samakan satuan waktu ke hari sebelum dikalikan."}, "hacep": {"ringkasan": "ABC (Nilai dana: A = 70-80%, B = 15-20%, C = 5-10%) & VEN (Vital, Esensial, Non-esensial). Matriks ABC-VEN: kategori NA dihapus/dikurangi pertama saat efisiensi anggaran.", "mekanisme": "Sistem FEFO (First Expired First Out) mendahulukan barang yang lebih cepat kedaluwarsa.", "dosis": "Penyimpanan obat LASA (Look Alike Sound Alike) diberi jarak dan penulisan Tall Man Lettering (misal: DOPamin vs DOBUTamin).", "eso": "Kesalahan pengambilan obat High Alert (elektrolit pekat KCl >=2 mEq/mL, insulin, antikoagulan, sitostatika).", "ki": "Elektrolit pekat tidak boleh disimpan di ruang perawatan umum kecuali IGD/ICU dengan lemari khusus berstiker High Alert.", "rumus": "S_min = (d x LT) + SS; S_max = S_min + (d x PP).", "poin": "Suhu penyimpanan FI: Beku (-20C s/d -10C), Dingin (2C-8C), Sejuk (8C-15C), Suhu ruang terkendali (20C-25C)."}}, {"id": "FE-01", "domain": "Science & Basic Pharmacy Application", "topic": "Farmakoekonomi", "diff": "sulit", "kind": "hitungan", "aspect": "Perhitungan", "vignette": "KFT membandingkan Obat X (biaya Rp4.800.000/tahun, efektivitas 82%) dengan Obat Y (biaya Rp3.200.000/tahun, efektivitas 74%). Nilai Incremental Cost-Effectiveness Ratio (ICER) Obat X dibanding Obat Y per 1% peningkatan efektivitas adalah...", "options": ["Rp100.000", "Rp150.000", "Rp200.000", "Rp250.000", "Rp400.000"], "answer": 2, "distractors": ["Rp100.000 keliru membagi 16%.", "Rp150.000 tidak sesuai selisih biaya.", "Benar: ICER = (4.800.000 - 3.200.000) / (82 - 74) = 1.600.000 / 8 = Rp200.000.", "Rp250.000 keliru pada selisih biaya.", "Rp400.000 keliru membagi 4%."], "calcSteps": {"data": "Biaya X = Rp4,8 jt, Efektivitas X = 82%; Biaya Y = Rp3,2 jt, Efektivitas Y = 74%", "rumus": "ICER = delta_Biaya / delta_Efektivitas", "langkah": "1. delta_Biaya = Rp1.600.000\n2. delta_Efektivitas = 8%\n3. ICER = 1.600.000 / 8 = Rp200.000", "hasil": "Rp200.000", "trik": "16 / 8 = 2 -> Rp200.000."}, "hacep": {"ringkasan": "CMA (efektivitas setara -> pilih termurah), CEA (luaran klinis alami: mmHg, % sembuh), CUA (QALY/DALY), CBA (biaya & manfaat dalam rupiah -> BCR > 1 layak).", "mekanisme": "Membantu pengambilan keputusan formularium rumah sakit dan HTA.", "dosis": "Biaya medik langsung (obat, rawat inap, lab), biaya non-medik langsung (transportasi pasien), biaya tidak langsung (hilang produktivitas).", "eso": "Bias perspektif analisis bila komponen biaya tidak lengkap.", "ki": "Obat yang lebih mahal dan kurang efektif disebut didominasi (mutlak ditolak).", "rumus": "QALY = Tahun hidup x Utilitas (0-1).", "poin": "CUA wajib digunakan apabila membandingkan dua intervensi dengan luaran penyakit yang berbeda."}}, {"id": "EPI-01", "domain": "Science & Basic Pharmacy Application", "topic": "Farmakoepidemiologi", "diff": "sulit", "kind": "hitungan", "aspect": "Perhitungan", "vignette": "Dalam uji klinik acak terkontrol selama 5 tahun, angka kejadian infark miokard pada kelompok statin adalah 4% sedangkan pada kelompok plasebo adalah 9%. Berapakah nilai Number Needed to Treat (NNT) untuk mencegah 1 kejadian infark miokard?", "options": ["5 pasien", "11 pasien", "20 pasien", "25 pasien", "50 pasien"], "answer": 2, "distractors": ["5 pasien adalah nilai ARR dalam persen (9% - 4% = 5%), bukan NNT.", "11 pasien keliru menggunakan 1 / 0,09.", "Benar: ARR = 9% - 4% = 5% (0,05). NNT = 1 / ARR = 1 / 0,05 = 20 pasien.", "25 pasien adalah 1 / 0,04.", "50 pasien keliru membagi 100 / 2."], "calcSteps": {"data": "CER (kontrol) = 9% = 0,09; EER (perlakuan) = 4% = 0,04", "rumus": "ARR = CER - EER ; NNT = 1 / ARR (atau 100 / ARR%)", "langkah": "1. ARR = 9% - 4% = 5%\n2. NNT = 100 / 5 = 20 pasien", "hasil": "20 pasien", "trik": "Langsung bagi 100 dengan selisih persen (100 / 5 = 20)."}, "hacep": {"ringkasan": "Desain Studi: Kohort (prospektif/retrospektif, paparan -> penyakit, ukuran Relative Risk / RR), Kasus-Kontrol (penyakit -> riwayat paparan, cocok untuk penyakit langka/ESO jarang, ukuran Odds Ratio / OR), Cross-sectional (prevalensi sesaat).", "mekanisme": "Algoritma Naranjo digunakan untuk menilai kausalitas Adverse Drug Reaction (ADR): >=9 (Definite/Sangat Mungkin), 5-8 (Probable), 1-4 (Possible), <=0 (Doubtful).", "dosis": "Pelaporan MESO (Monitoring Efek Samping Obat) ke BPOM menggunakan formulir kuning.", "eso": "RRR = (CER - EER) / CER; NNH = 1 / ARI (Number Needed to Harm).", "ki": "Semakin kecil nilai NNT, semakin efektif intervensi klinis tersebut.", "rumus": "OR = (a x d) / (b x c); RR = [a/(a+b)] / [c/(c+d)].", "poin": "Studi kasus-kontrol paling efisien untuk meneliti efek samping obat yang jarang terjadi."}}, {"id": "SWA-01", "domain": "Science & Basic Pharmacy Application", "topic": "Swamedikasi", "diff": "gampang", "kind": "nonhitungan", "aspect": "Regulasi & DOWA", "vignette": "Seorang pasien dewasa datang ke apotek tanpa resep dokter meminta obat untuk mengatasi nyeri ulu hati dan refluks asam lambung yang sudah sering dialami (pernah diresepkan dokter sebelumnya). Berdasarkan Daftar Obat Wajib Apotek (DOWA), obat dan jumlah maksimal yang dapat diserahkan apoteker adalah...", "options": ["Omeprazol 20 mg maksimal 7 kapsul", "Famotidin 20 mg maksimal 10 tablet", "Lansoprazol 30 mg maksimal 14 kapsul", "Pantoprazol 40 mg maksimal 10 tablet", "Sukralfat suspensi maksimal 2 botol"], "answer": 0, "distractors": ["Benar: Sesuai DOWA No. 3 (Kepmenkes No. 1176/Menkes/SK/X/1999), omeprazol termasuk OWA dengan batas maksimal 7 kapsul/tablet.", "Famotidin tidak tercantum sebagai 10 tablet pada ketentuan DOWA tersebut (ranitidin 150 mg maks 10 tablet).", "Lansoprazol tidak termasuk dalam daftar OWA.", "Pantoprazol tidak termasuk dalam daftar OWA.", "Sukralfat bukan bagian dari OWA 1-3."], "hacep": {"ringkasan": "Batas DOWA Penting: Omeprazol (maks 7 tab), Ranitidin 150 mg (maks 10 tab), Metoklopramid (maks 20 tab), Asam mefenamat (maks 20 tab), Na diklofenak (maks 10 tab), Piroksikam 10 mg (maks 10 tab), Alopurinol 100 mg (maks 10 tab), Setirizin (maks 10 tab), Salbutamol (maks 20 tab / 1 tabung inhaler), Gentamisin/Kloramfenikol topikal (maks 1 tube).", "mekanisme": "Swamedikasi hanya boleh untuk keluhan ringan dengan obat bebas (lingkaran hijau), bebas terbatas (lingkaran biru), dan OWA (lingkaran merah bertuliskan K dengan syarat penyerahan apoteker).", "dosis": "Tanda Peringatan Obat Bebas Terbatas: P1 (Awas! Obat keras. Bacalah aturan memakainya), P2 (Hanya untuk kumur), P3 (Hanya untuk bagian luar badan), P4 (Hanya untuk dibakar), P5 (Tidak boleh ditelan), P6 (Obat wasir, jangan ditelan).", "eso": "Rujuk ke dokter bila gejala tidak membaik dalam 3 hari atau muncul red flag (muntah darah, melena, demam tinggi).", "ki": "Antibiotik sistemik dan narkotika/psikotropika dilarang keras diserahkan tanpa resep dokter.", "rumus": "Metode penggalian informasi swamedikasi: WWHAM (Who, What symptoms, How long, Action taken, Medication being taken).", "poin": "Ingat batas angka DOWA: Omeprazol 7; Ranitidin/Diklofenak/Alopurinol/Setirizin 10; Metoklopramid/Asam mefenamat/Salbutamol tab 20."}}, {"id": "RES-01", "domain": "Science & Basic Pharmacy Application", "topic": "Ilmu Resep & Compounding", "diff": "sedang", "kind": "hitungan", "aspect": "Perhitungan", "vignette": "Dokter meresepkan racikan puyer untuk anak: R/ Parasetamol 125 mg, CTM 1 mg, m.f. pulv. dtd No. XII, S. t.d.d. pulv. I. Jika di apotek tersedia tablet parasetamol 500 mg dan tablet CTM 4 mg, berapa jumlah masing-masing tablet yang harus diambil untuk meracik resep tersebut?", "options": ["Parasetamol 2 tablet dan CTM 2 tablet", "Parasetamol 3 tablet dan CTM 3 tablet", "Parasetamol 4 tablet dan CTM 3 tablet", "Parasetamol 3 tablet dan CTM 4 tablet", "Parasetamol 6 tablet dan CTM 3 tablet"], "answer": 1, "distractors": ["2 tablet hanya cukup untuk 8 bungkus.", "Benar: Karena tertulis 'dtd' (da tales doses = berikan sekian takaran), tiap bungkus butuh 125 mg PCT dan 1 mg CTM. Total 12 bungkus = 1.500 mg PCT (3 tab @500 mg) dan 12 mg CTM (3 tab @4 mg).", "4 tablet PCT setara 2.000 mg.", "4 tablet CTM setara 16 mg.", "6 tablet PCT adalah keliru mengalikan dua kali."], "calcSteps": {"data": "dtd No. XII -> PCT 125 mg/bungkus, CTM 1 mg/bungkus. Sediaan: PCT 500 mg, CTM 4 mg", "rumus": "Total zat = Dosis per bungkus x Jumlah bungkus (karena ada 'dtd')", "langkah": "1. Total PCT = 125 mg x 12 = 1.500 mg -> 1.500 / 500 = 3 tablet\n2. Total CTM = 1 mg x 12 = 12 mg -> 12 / 4 = 3 tablet", "hasil": "Parasetamol 3 tablet dan CTM 3 tablet", "trik": "Perhatikan kata 'dtd': kalau ADA 'dtd', kalikan dosis dengan jumlah bungkus; kalau TIDAK ADA 'dtd', angka di resep sudah total untuk semua bungkus."}, "hacep": {"ringkasan": "Singkatan Latin Penting: dtd (da tales doses = berikan sekian takaran), q.s. (quantum satis = secukupnya), a.c. (sebelum makan), p.c. (sesudah makan), d.c. (saat makan), u.e. (usus externus = obat luar), iter 2x (resep boleh diulang 2x lagi -> total 3x pengambilan).", "mekanisme": "Pengenceran (triturasi) dilakukan jika bobot bahan obat <50 mg menggunakan laktosa + pewarna karmin untuk memastikan homogenitas.", "dosis": "Dosis anak berdasarkan DM dewasa: Young [n/(n+12) x DM] untuk <8 th; Dilling [n/20 x DM] untuk >=8 th; Clark [BB(kg)/70 x DM].", "eso": "Inkompatibilitas eutektikum (campuran mentol + kamfer menjadi basah/cair -> serap dengan MgCO3/talk).", "ki": "Sediaan lepas lambat (SR/ER) dan salut enterik (EC) dilarang digerus.", "rumus": "Iter 2x pada 30 tablet -> pengambilan 1 (orig): 30 tab, pengambilan 2 (iter 1x): 30 tab, pengambilan 3 (iter 2x): 30 tab (total 90 tab).", "poin": "Salinan resep (apograph) memuat tanda 'det' (detur = sudah diserahkan) atau 'nedet' (ne detur = belum diserahkan)."}}, {"id": "ETIK-01", "domain": "Science & Basic Pharmacy Application", "topic": "Kode Etik Farmasi", "diff": "gampang", "kind": "nonhitungan", "aspect": "Penguasaan Materi", "vignette": "Seorang pasien datang ke apotek membawa resep obat paten bermerek dengan harga mahal dan menyampaikan tidak mampu menebusnya. Apoteker menawarkan penggantian dengan obat generik berlogo yang memiliki zat aktif, kekuatan, dan bentuk sediaan sama atas persetujuan pasien tanpa mengubah efikasi terapi. Sikap apoteker tersebut sesuai dengan kewajiban kode etik apoteker terhadap...", "options": ["Teman sejawat", "Pasien", "Diri sendiri", "Pimpinan sarana pelayanan", "Organisasi profesi"], "answer": 1, "distractors": ["Kewajiban terhadap teman sejawat berkaitan dengan komunikasi kolegial dan saling menghormati antarapoteker.", "Benar: Sesuai Kode Etik Apoteker Indonesia dan PP 51/2009 Pasal 24, apoteker berkewajiban mengutamakan kepentingan dan keselamatan pasien termasuk mengganti obat merek dagang dengan obat generik yang sama komponen aktifnya atas persetujuan dokter dan/atau pasien.", "Kewajiban terhadap diri sendiri berkaitan dengan peningkatan kompetensi berkelanjutan.", "Bukan kewajiban administratif terhadap pimpinan.", "Bukan kewajiban organisatoris."], "hacep": {"ringkasan": "4 Pilar Bioetika & Kode Etik Apoteker: Beneficence (berbuat baik), Non-maleficence (tidak merugikan pasien), Autonomy (menghormati hak keputusan pasien & menjaga kerahasiaan medis), Justice (keadilan pelayanan).", "mekanisme": "Kerahasiaan informasi pasien hanya boleh dibuka atas persetujuan pasien, perintah undang-undang/pengadilan, atau kepentingan keselamatan jiwa.", "dosis": "Substitusi generik (PP 51/2009 Pasal 24 huruf b): boleh mengganti obat merek dagang dengan obat generik yang sama komponen aktifnya atas persetujuan dokter dan/atau pasien.", "eso": "Konflik kepentingan (menerima imbalan untuk mengarahkan merek tertentu) melanggar integritas profesi.", "ki": "Dilarang mengganti zat aktif berbeda (substitusi terapeutik) tanpa persetujuan dokter penulis resep.", "rumus": "Sumpah Apoteker berlandaskan penghormatan terhadap kehidupan insani sejak pembuahan.", "poin": "Utamakan keselamatan dan keterjangkauan terapi pasien di atas kepentingan komersial."}}, {"id": "REG-01", "domain": "Science & Basic Pharmacy Application", "topic": "Regulasi Kefarmasian", "diff": "gampang", "kind": "nonhitungan", "aspect": "Penguasaan Materi", "vignette": "Apoteker penanggung jawab apotek menerima surat pesanan narkotika untuk injeksi morfin dan tablet kodein. Lama penyimpanan minimal dokumen resep dan surat pesanan narkotika di apotek sebelum dimusnahkan adalah...", "options": ["1 tahun", "2 tahun", "3 tahun", "5 tahun", "10 tahun"], "answer": 3, "distractors": ["1 tahun tidak memenuhi regulasi narkotika.", "2 tahun tidak memenuhi regulasi penyimpanan dokumen.", "3 tahun bukan batas minimal Permenkes 3/2015.", "Benar: Sesuai Permenkes No. 3 Tahun 2015 & Permenkes No. 73 Tahun 2016, resep dan dokumen narkotika/psikotropika disimpan minimal 5 tahun.", "10 tahun melebihi batas minimal 5 tahun."], "hacep": {"ringkasan": "SP Narkotika: 1 jenis obat per lembar SP (3 rangkap). SP Psikotropika & Prekursor: boleh >1 item dalam 1 SP. Retensi dokumen: minimal 5 tahun. Pelaporan SIPNAP: maksimal tgl 10 setiap bulan.", "mekanisme": "Pengendalian distribusi ketat mencegah penyalahgunaan narkotika dan psikotropika.", "dosis": "Pemusnahan obat kedaluwarsa/rusak disaksikan petugas Dinkes Kab/Kota dan/atau Balai POM dengan Berita Acara.", "eso": "Overdosis opioid -> Nalokson IV.", "ki": "Salinan resep narkotika yang baru diambil sebagian HANYA boleh ditebus kembali di apotek yang menyimpan resep aslinya.", "rumus": "Perizinan: STRA (KKI/Kemenkes, berlaku seumur hidup sesuai UU Kesehatan No. 17 Tahun 2023), SIPA (Pemda/Dinkes Kab/Kota).", "poin": "Psikotropika Golongan I & II dilarang untuk pelayanan kesehatan; yang beredar di apotek adalah Golongan IV (diazepam, alprazolam, fenobarbital)."}}];
+
+const STATE = {
+  selectedTopics: new Set(),
+  seenIds: new Set(JSON.parse(localStorage.getItem("ukai_seen_ids") || "[]")),
+  weakTopics: new Set(JSON.parse(localStorage.getItem("ukai_weak_topics") || "[]")),
+  masteredTopics: new Set(JSON.parse(localStorage.getItem("ukai_mastered_topics") || "[]")),
+  uploadedDocs: JSON.parse(localStorage.getItem("ukai_uploaded_docs") || "[]"),
+  currentExam: [],
+  userAnswers: {},
+  flagged: new Set(),
+  currentIndex: 0,
+  reviewIndex: 0,
+  timerInterval: null,
+  secondsLeft: 900,
+  timerEnabled: true,
+  hacepIndex: 0,
+  hacepFlipped: false,
+  hacepDeck: [],
+  qaLevel: "sedang",
+  qaStreak: 0,
+  qaCurrent: null,
+  qaAnswered: false
+};
+
+Object.values(BLUEPRINT).flat().forEach(t => STATE.selectedTopics.add(t));
+
+function savePersistence() {
+  localStorage.setItem("ukai_seen_ids", JSON.stringify([...STATE.seenIds]));
+  localStorage.setItem("ukai_weak_topics", JSON.stringify([...STATE.weakTopics]));
+  localStorage.setItem("ukai_mastered_topics", JSON.stringify([...STATE.masteredTopics]));
+  localStorage.setItem("ukai_uploaded_docs", JSON.stringify(STATE.uploadedDocs));
+  document.getElementById("history-counter").textContent = `Riwayat Dikerjakan: ${STATE.seenIds.size} Soal`;
+}
+
+function buildFullQuestionPool() {
+  const pool = [...QUESTION_BANK];
+  STATE.uploadedDocs.forEach((doc, dIdx) => {
+    doc.questions.forEach((q, qIdx) => {
+      pool.push({ ...q, id: `UPL-${dIdx}-${qIdx}`, isUploaded: true });
+    });
+  });
+  return pool;
+}
+
+function renderBlueprint() {
+  const container = document.getElementById("blueprint-container");
+  container.innerHTML = "";
+  Object.entries(BLUEPRINT).forEach(([domain, topics]) => {
+    const box = document.createElement("div");
+    box.className = "domain-box";
+    box.innerHTML = `
+      <div class="domain-header">
+        <h4>${domain} (${topics.length} submateri)</h4>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-secondary btn-sm" data-dom-all="${domain}">Pilih Semua</button>
+          <button class="btn btn-secondary btn-sm" data-dom-none="${domain}">Hapus</button>
+        </div>
+      </div>
+      <div class="topic-chips">
+        ${topics.map(t => `<span class="chip ${STATE.selectedTopics.has(t) ? 'selected' : ''}" data-topic="${t}">${t}</span>`).join("")}
+      </div>
+    `;
+    container.appendChild(box);
+  });
+
+  container.querySelectorAll(".chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      const t = chip.dataset.topic;
+      if (STATE.selectedTopics.has(t)) STATE.selectedTopics.delete(t);
+      else STATE.selectedTopics.add(t);
+      chip.classList.toggle("selected");
+    });
+  });
+
+  container.querySelectorAll("[data-dom-all]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      BLUEPRINT[btn.dataset.domAll].forEach(t => STATE.selectedTopics.add(t));
+      renderBlueprint();
+    });
+  });
+
+  container.querySelectorAll("[data-dom-none]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      BLUEPRINT[btn.dataset.domNone].forEach(t => STATE.selectedTopics.delete(t));
+      renderBlueprint();
+    });
+  });
+}
+
+document.getElementById("btn-select-all-topics").addEventListener("click", () => {
+  Object.values(BLUEPRINT).flat().forEach(t => STATE.selectedTopics.add(t));
+  renderBlueprint();
+});
+document.getElementById("btn-clear-topics").addEventListener("click", () => {
+  STATE.selectedTopics.clear();
+  renderBlueprint();
+});
+document.getElementById("btn-select-special").addEventListener("click", () => {
+  STATE.selectedTopics.clear();
+  ["Antidotum & Toksikologi Klinik", "Eksipien Sediaan Farmasi", "Evaluasi Sediaan Farmasi"].forEach(t => STATE.selectedTopics.add(t));
+  renderBlueprint();
+});
+
+document.getElementById("btn-start-cbt").addEventListener("click", () => {
+  const count = Math.min(100, Math.max(5, parseInt(document.getElementById("cfg-count").value || "15", 10)));
+  const diff = document.getElementById("cfg-diff").value;
+  const kind = document.getElementById("cfg-type").value;
+  const source = document.getElementById("cfg-source").value;
+  STATE.timerEnabled = document.getElementById("cfg-timer").value === "on";
+
+  let pool = buildFullQuestionPool();
+
+  if (source === "uploaded") {
+    pool = pool.filter(q => q.isUploaded);
+    if (!pool.length) {
+      alert("Belum ada materi yang diunggah. Klik tombol 'Upload Materi' di kanan atas terlebih dahulu.");
+      return;
+    }
+  } else if (source === "internal") {
+    pool = pool.filter(q => !q.isUploaded);
+  }
+
+  if (STATE.selectedTopics.size > 0) {
+    pool = pool.filter(q => STATE.selectedTopics.has(q.topic) || (source === "all" && q.isUploaded));
+  }
+  if (diff !== "campuran") {
+    const byDiff = pool.filter(q => q.diff === diff);
+    if (byDiff.length >= 2) pool = byDiff;
+  }
+  if (kind !== "campuran") {
+    const byKind = pool.filter(q => q.kind === kind);
+    if (byKind.length >= 2) pool = byKind;
+  }
+
+  if (!pool.length) {
+    alert("Tidak ada soal yang cocok dengan filter. Silakan pilih lebih banyak materi.");
+    return;
+  }
+
+  const unseen = pool.filter(q => !STATE.seenIds.has(q.id));
+  const seen = pool.filter(q => STATE.seenIds.has(q.id));
+  const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
+  let ordered = [...shuffle(unseen), ...shuffle(seen)];
+
+  const examSet = [];
+  for (let i = 0; i < count; i++) {
+    const base = ordered[i % ordered.length];
+    examSet.push({ ...base, instanceId: `${base.id}-${i}` });
+  }
+
+  STATE.currentExam = examSet;
+  STATE.userAnswers = {};
+  STATE.flagged.clear();
+  STATE.currentIndex = 0;
+
+  document.getElementById("cbt-setup").classList.add("hidden");
+  document.getElementById("cbt-review").classList.add("hidden");
+  document.getElementById("cbt-exam").classList.remove("hidden");
+
+  startTimer(count * 60);
+  renderExamQuestion();
+});
+
+function startTimer(totalSec) {
+  clearInterval(STATE.timerInterval);
+  const timerEl = document.getElementById("exam-timer");
+  if (!STATE.timerEnabled) {
+    timerEl.textContent = "TANPA TIMER";
+    timerEl.classList.remove("urgent");
+    return;
+  }
+  STATE.secondsLeft = totalSec;
+  const updateDisplay = () => {
+    const m = String(Math.floor(STATE.secondsLeft / 60)).padStart(2, "0");
+    const s = String(STATE.secondsLeft % 60).padStart(2, "0");
+    timerEl.textContent = `${m}:${s}`;
+    timerEl.classList.toggle("urgent", STATE.secondsLeft <= 60);
+  };
+  updateDisplay();
+  STATE.timerInterval = setInterval(() => {
+    STATE.secondsLeft--;
+    updateDisplay();
+    if (STATE.secondsLeft <= 0) {
+      clearInterval(STATE.timerInterval);
+      submitExam();
+    }
+  }, 1000);
+}
+
+function renderExamQuestion() {
+  const q = STATE.currentExam[STATE.currentIndex];
+  const total = STATE.currentExam.length;
+  document.getElementById("exam-progress-text").textContent = `Soal ${STATE.currentIndex + 1} dari ${total}`;
+  document.getElementById("q-domain").textContent = q.domain;
+  document.getElementById("q-topic").textContent = q.topic;
+  document.getElementById("q-diff").textContent = `Kesulitan: ${q.diff.toUpperCase()}`;
+  document.getElementById("q-kind").textContent = q.kind === "hitungan" ? "Hitungan" : "Kasus Klinis";
+  document.getElementById("q-vignette").textContent = q.vignette;
+
+  const letters = ["A", "B", "C", "D", "E"];
+  const optBox = document.getElementById("q-options");
+  optBox.innerHTML = q.options.map((opt, idx) => `
+    <div class="option-item ${STATE.userAnswers[STATE.currentIndex] === idx ? 'selected' : ''}" data-opt="${idx}">
+      <div class="option-letter">${letters[idx]}</div>
+      <div class="option-text">${opt}</div>
+    </div>
+  `).join("");
+
+  optBox.querySelectorAll(".option-item").forEach(el => {
+    el.addEventListener("click", () => {
+      STATE.userAnswers[STATE.currentIndex] = parseInt(el.dataset.opt, 10);
+      renderExamQuestion();
+    });
+  });
+
+  const navGrid = document.getElementById("exam-nav-grid");
+  navGrid.innerHTML = STATE.currentExam.map((_, idx) => {
+    const cls = [
+      "nav-num",
+      STATE.userAnswers[idx] !== undefined ? "answered" : "",
+      STATE.flagged.has(idx) ? "flagged" : "",
+      idx === STATE.currentIndex ? "current" : ""
+    ].join(" ");
+    return `<button class="${cls}" data-nav="${idx}">${idx + 1}</button>`;
+  }).join("");
+
+  navGrid.querySelectorAll(".nav-num").forEach(btn => {
+    btn.addEventListener("click", () => {
+      STATE.currentIndex = parseInt(btn.dataset.nav, 10);
+      renderExamQuestion();
+    });
+  });
+
+  document.getElementById("answered-stat").textContent = `${Object.keys(STATE.userAnswers).length}/${total} dijawab`;
+}
+
+document.getElementById("btn-prev-q").addEventListener("click", () => {
+  if (STATE.currentIndex > 0) { STATE.currentIndex--; renderExamQuestion(); }
+});
+document.getElementById("btn-next-q").addEventListener("click", () => {
+  if (STATE.currentIndex < STATE.currentExam.length - 1) { STATE.currentIndex++; renderExamQuestion(); }
+});
+document.getElementById("btn-flag-q").addEventListener("click", () => {
+  if (STATE.flagged.has(STATE.currentIndex)) STATE.flagged.delete(STATE.currentIndex);
+  else STATE.flagged.add(STATE.currentIndex);
+  renderExamQuestion();
+});
+document.getElementById("btn-submit-exam").addEventListener("click", submitExam);
+
+document.getElementById("btn-toggle-calc").addEventListener("click", () => {
+  document.getElementById("cbt-calculator").classList.toggle("hidden");
+});
+document.getElementById("btn-close-calc").addEventListener("click", () => {
+  document.getElementById("cbt-calculator").classList.add("hidden");
+});
+document.querySelectorAll(".calc-key").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const screen = document.getElementById("calc-screen");
+    const k = btn.dataset.k;
+    if (k === "C") screen.value = "0";
+    else if (k === "DEL") screen.value = screen.value.length > 1 ? screen.value.slice(0, -1) : "0";
+    else if (k === "=") {
+      try {
+        const sanitized = screen.value.replace(/[^0-9+\-*/().]/g, "");
+        screen.value = String(Number(Function(`"use strict";return (${sanitized})`)().toFixed(6)));
+      } catch { screen.value = "Error"; }
+    } else {
+      screen.value = screen.value === "0" || screen.value === "Error" ? k : screen.value + k;
+    }
+  });
+});
+
+function submitExam() {
+  clearInterval(STATE.timerInterval);
+  let correctCount = 0;
+  const aspectStats = {};
+
+  STATE.currentExam.forEach((q, idx) => {
+    STATE.seenIds.add(q.id);
+    const isCorrect = STATE.userAnswers[idx] === q.answer;
+    if (isCorrect) {
+      correctCount++;
+      STATE.masteredTopics.add(q.topic);
+    } else {
+      STATE.weakTopics.add(q.topic);
+      aspectStats[q.aspect] = (aspectStats[q.aspect] || 0) + 1;
+    }
+  });
+  savePersistence();
+
+  const total = STATE.currentExam.length;
+  const wrongCount = total - correctCount;
+  const pct = ((correctCount / total) * 100).toFixed(1);
+
+  document.getElementById("score-summary-cards").innerHTML = `
+    <div class="domain-box"><div class="hacep-label">Skor Akhir</div><div style="font-size:24px; font-weight:800; color:var(--primary);">${pct}%</div></div>
+    <div class="domain-box"><div class="hacep-label">Jawaban Benar</div><div style="font-size:24px; font-weight:800; color:var(--success);">${correctCount} / ${total}</div></div>
+    <div class="domain-box"><div class="hacep-label">Jawaban Salah</div><div style="font-size:24px; font-weight:800; color:var(--danger);">${wrongCount}</div></div>
+    <div class="domain-box"><div class="hacep-label">Status Kelulusan</div><div style="font-size:18px; font-weight:800; color:${pct >= 65 ? 'var(--success)' : 'var(--warn)'};">${pct >= 65 ? 'KOMPETEN (>=65%)' : 'PERLU PENGUATAN'}</div></div>
+  `;
+
+  const diagBox = document.getElementById("diagnostic-breakdown");
+  const aspects = ["Pemahaman Penyakit", "Pemilihan Obat", "Dosis & Regimen", "Interpretasi Kasus", "Monitoring & ESO", "Perhitungan", "Formulasi & Evaluasi", "Penguasaan Materi"];
+  diagBox.innerHTML = aspects.map(a => {
+    const err = aspectStats[a] || 0;
+    return `<span class="badge" style="${err > 0 ? 'background:var(--danger-bg); color:var(--danger); border-color:var(--danger);' : 'background:var(--success-bg); color:var(--success);'}">${a}: ${err > 0 ? err + ' salah' : 'Aman'}</span>`;
+  }).join("");
+
+  document.getElementById("cbt-exam").classList.add("hidden");
+  document.getElementById("cbt-review").classList.remove("hidden");
+
+  STATE.reviewIndex = 0;
+  renderReviewItem();
+}
+
+function renderReviewItem() {
+  const letters = ["A", "B", "C", "D", "E"];
+  const nav = document.getElementById("review-nav-grid");
+  nav.innerHTML = STATE.currentExam.map((q, idx) => {
+    const ok = STATE.userAnswers[idx] === q.answer;
+    return `<button class="nav-num ${idx === STATE.reviewIndex ? 'current' : ''}" style="background:${ok ? 'var(--success-bg)' : 'var(--danger-bg)'}; border-color:${ok ? 'var(--success)' : 'var(--danger)'};" data-rev="${idx}">${idx + 1}</button>`;
+  }).join("");
+
+  nav.querySelectorAll("[data-rev]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      STATE.reviewIndex = parseInt(btn.dataset.rev, 10);
+      renderReviewItem();
+    });
+  });
+
+  const q = STATE.currentExam[STATE.reviewIndex];
+  const uAns = STATE.userAnswers[STATE.reviewIndex];
+  const detail = document.getElementById("review-detail-card");
+
+  detail.innerHTML = `
+    <div class="question-meta">
+      <span class="badge badge-teal">Nomor ${STATE.reviewIndex + 1}</span>
+      <span class="badge">${q.topic}</span>
+      <span class="badge">Aspek: ${q.aspect}</span>
+      <span class="badge" style="background:${uAns === q.answer ? 'var(--success-bg)' : 'var(--danger-bg)'};">
+        Jawaban Anda: ${uAns !== undefined ? letters[uAns] : 'Kosong'} | Kunci: ${letters[q.answer]}
+      </span>
+    </div>
+    <div class="vignette">${q.vignette}</div>
+    <div>
+      ${q.options.map((opt, idx) => {
+        const cls = idx === q.answer ? "opt-review correct" : (idx === uAns ? "opt-review wrong-user" : "opt-review");
+        return `
+          <div class="${cls}">
+            <strong>${letters[idx]}. ${opt}</strong> ${idx === q.answer ? '(Kunci Jawaban)' : (idx === uAns ? '(Pilihan Anda)' : '')}
+            <div class="distractor-note">${q.distractors[idx]}</div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+    ${q.calcSteps ? `
+      <div class="calc-box">
+        <strong>Pembahasan Perhitungan & Trik Cepat UKAI:</strong><br/>
+        <b>Data:</b> ${q.calcSteps.data}<br/>
+        <b>Rumus:</b> <code>${q.calcSteps.rumus}</code><br/>
+        <b>Langkah Penyelesaian:</b><pre style="white-space:pre-wrap; font-family:inherit; margin:4px 0;">${q.calcSteps.langkah}</pre>
+        <b>Hasil Akhir:</b> ${q.calcSteps.hasil}<br/>
+        <b>Trik Cepat UKAI:</b> ${q.calcSteps.trik}
+      </div>
+    ` : ""}
+  `;
+
+  document.getElementById("sync-hacep-tag").textContent = q.topic;
+  document.getElementById("sync-hacep-body").innerHTML = `
+    <div class="hacep-section"><div class="hacep-label">Ringkasan Hafalan</div><div class="hacep-val">${q.hacep.ringkasan}</div></div>
+    <div class="hacep-section"><div class="hacep-label">Mekanisme Kerja / Prinsip</div><div class="hacep-val">${q.hacep.mekanisme}</div></div>
+    <div class="hacep-section"><div class="hacep-label">Dosis & Regimen</div><div class="hacep-val">${q.hacep.dosis}</div></div>
+    <div class="hacep-section"><div class="hacep-label">Efek Samping / Risiko Utama</div><div class="hacep-val">${q.hacep.eso}</div></div>
+    <div class="hacep-section"><div class="hacep-label">Kontraindikasi & Perhatian</div><div class="hacep-val">${q.hacep.ki}</div></div>
+    <div class="hacep-section"><div class="hacep-label">Rumus / Parameter Kunci</div><div class="hacep-val">${q.hacep.rumus}</div></div>
+    <div class="hacep-section"><div class="hacep-label">Poin Penting UKAI</div><div class="hacep-val">${q.hacep.poin}</div></div>
+  `;
+}
+
+document.getElementById("btn-quick-restart").addEventListener("click", () => {
+  document.getElementById("cbt-review").classList.add("hidden");
+  document.getElementById("cbt-setup").classList.remove("hidden");
+});
+document.getElementById("btn-retry-same").addEventListener("click", () => {
+  STATE.userAnswers = {};
+  STATE.flagged.clear();
+  STATE.currentIndex = 0;
+  document.getElementById("cbt-review").classList.add("hidden");
+  document.getElementById("cbt-exam").classList.remove("hidden");
+  startTimer(STATE.currentExam.length * 60);
+  renderExamQuestion();
+});
+
+function refreshHacepDeck() {
+  const filter = document.getElementById("hacep-filter-domain").value;
+  let pool = buildFullQuestionPool();
+  if (filter === "priority") {
+    const weak = pool.filter(q => STATE.weakTopics.has(q.topic));
+    const unmastered = pool.filter(q => !STATE.masteredTopics.has(q.topic));
+    pool = weak.length ? [...weak, ...unmastered.filter(q => !STATE.weakTopics.has(q.topic))] : unmastered;
+    if (!pool.length) pool = buildFullQuestionPool();
+  } else if (filter === "Uploaded") {
+    pool = pool.filter(q => q.isUploaded);
+    if (!pool.length) pool = buildFullQuestionPool();
+  } else if (filter !== "all") {
+    pool = pool.filter(q => q.domain === filter);
+  }
+  STATE.hacepDeck = pool;
+  STATE.hacepIndex = 0;
+  STATE.hacepFlipped = false;
+  renderHacepCard();
+}
+
+function renderHacepCard() {
+  if (!STATE.hacepDeck.length) refreshHacepDeck();
+  const item = STATE.hacepDeck[STATE.hacepIndex % STATE.hacepDeck.length];
+  const card = document.getElementById("hacep-card");
+  card.classList.toggle("flipped", STATE.hacepFlipped);
+
+  document.getElementById("hc-topic").textContent = `${item.domain} • ${item.topic} (${STATE.hacepIndex + 1}/${STATE.hacepDeck.length})`;
+  const isWeak = STATE.weakTopics.has(item.topic);
+  const isMastered = STATE.masteredTopics.has(item.topic);
+  document.getElementById("hc-status").textContent = isWeak ? "Prioritas (Belum Dikuasai)" : (isMastered ? "Sudah Dikuasai" : "Perlu Review");
+
+  const content = document.getElementById("hc-content");
+  if (!STATE.hacepFlipped) {
+    content.innerHTML = `
+      <div class="hacep-label">PERTANYAAN PEMICU HAFALAN</div>
+      <p style="font-weight:600; margin-top:8px;">Sebutkan ringkasan tata laksana/konsep, mekanisme kerja, dosis/parameter kunci, ESO, kontraindikasi, dan rumus penting pada topik <u>${item.topic}</u>!</p>
+      <p style="margin-top:12px; font-size:14px; color:var(--muted);">Contoh kasus: ${item.vignette}</p>
+    `;
+  } else {
+    content.innerHTML = `
+      <div class="hacep-section"><div class="hacep-label">Ringkasan Konsep</div><div class="hacep-val">${item.hacep.ringkasan}</div></div>
+      <div class="hacep-section"><div class="hacep-label">Mekanisme & Golongan</div><div class="hacep-val">${item.hacep.mekanisme}</div></div>
+      <div class="hacep-section"><div class="hacep-label">Dosis & Rumus</div><div class="hacep-val">${item.hacep.dosis} | <b>Rumus:</b> ${item.hacep.rumus}</div></div>
+      <div class="hacep-section"><div class="hacep-label">ESO & Kontraindikasi</div><div class="hacep-val"><b>ESO:</b> ${item.hacep.eso} | <b>KI:</b> ${item.hacep.ki}</div></div>
+      <div class="hacep-section"><div class="hacep-label">Poin Kunci UKAI</div><div class="hacep-val">${item.hacep.poin}</div></div>
+    `;
+  }
+}
+
+document.getElementById("hacep-card").addEventListener("click", () => {
+  STATE.hacepFlipped = !STATE.hacepFlipped;
+  renderHacepCard();
+});
+document.getElementById("hacep-filter-domain").addEventListener("change", refreshHacepDeck);
+document.getElementById("btn-hacep-shuffle").addEventListener("click", () => {
+  STATE.hacepDeck.sort(() => Math.random() - 0.5);
+  STATE.hacepIndex = 0;
+  STATE.hacepFlipped = false;
+  renderHacepCard();
+});
+document.getElementById("btn-hc-prev").addEventListener("click", () => {
+  STATE.hacepIndex = (STATE.hacepIndex - 1 + STATE.hacepDeck.length) % STATE.hacepDeck.length;
+  STATE.hacepFlipped = false;
+  renderHacepCard();
+});
+document.getElementById("btn-hc-next").addEventListener("click", () => {
+  STATE.hacepIndex = (STATE.hacepIndex + 1) % STATE.hacepDeck.length;
+  STATE.hacepFlipped = false;
+  renderHacepCard();
+});
+document.getElementById("btn-hc-weak").addEventListener("click", () => {
+  const item = STATE.hacepDeck[STATE.hacepIndex];
+  STATE.weakTopics.add(item.topic);
+  STATE.masteredTopics.delete(item.topic);
+  savePersistence();
+  renderHacepCard();
+});
+document.getElementById("btn-hc-mastered").addEventListener("click", () => {
+  const item = STATE.hacepDeck[STATE.hacepIndex];
+  STATE.masteredTopics.add(item.topic);
+  STATE.weakTopics.delete(item.topic);
+  savePersistence();
+  renderHacepCard();
+});
+
+function nextQaQuestion() {
+  const pool = buildFullQuestionPool();
+  let candidates = pool.filter(q => q.diff === STATE.qaLevel && !STATE.seenIds.has(q.id));
+  if (!candidates.length) candidates = pool.filter(q => q.diff === STATE.qaLevel);
+  if (!candidates.length) candidates = pool;
+  STATE.qaCurrent = candidates[Math.floor(Math.random() * candidates.length)];
+  STATE.qaAnswered = false;
+  renderQaBox();
+}
+
+function renderQaBox() {
+  if (!STATE.qaCurrent) return nextQaQuestion();
+  const q = STATE.qaCurrent;
+  const letters = ["A", "B", "C", "D", "E"];
+  document.getElementById("qa-level-badge").textContent = `Level Adaptif: ${STATE.qaLevel.toUpperCase()}`;
+  document.getElementById("qa-streak-badge").textContent = `Streak Benar: ${STATE.qaStreak}`;
+
+  document.getElementById("qa-box").innerHTML = `
+    <div class="question-meta">
+      <span class="badge badge-teal">${q.domain}</span>
+      <span class="badge">${q.topic}</span>
+      <span class="badge">Kesulitan: ${q.diff.toUpperCase()}</span>
+    </div>
+    <div class="vignette">${q.vignette}</div>
+    <div class="options-list" id="qa-options">
+      ${q.options.map((opt, idx) => `
+        <div class="option-item" data-qa-opt="${idx}">
+          <div class="option-letter">${letters[idx]}</div>
+          <div class="option-text">${opt}</div>
+        </div>
+      `).join("")}
+    </div>
+    <div id="qa-feedback" style="margin-top:16px;"></div>
+  `;
+
+  document.querySelectorAll("[data-qa-opt]").forEach(el => {
+    el.addEventListener("click", () => {
+      if (STATE.qaAnswered) return;
+      STATE.qaAnswered = true;
+      const chosen = parseInt(el.dataset.qaOpt, 10);
+      const isRight = chosen === q.answer;
+      STATE.seenIds.add(q.id);
+
+      if (isRight) {
+        STATE.qaStreak++;
+        STATE.masteredTopics.add(q.topic);
+        if (STATE.qaStreak >= 2 && STATE.qaLevel === "gampang") STATE.qaLevel = "sedang";
+        else if (STATE.qaStreak >= 4 && STATE.qaLevel === "sedang") STATE.qaLevel = "sulit";
+      } else {
+        STATE.qaStreak = 0;
+        STATE.weakTopics.add(q.topic);
+        if (STATE.qaLevel === "sulit") STATE.qaLevel = "sedang";
+        else if (STATE.qaLevel === "sedang") STATE.qaLevel = "gampang";
+      }
+      savePersistence();
+
+      document.getElementById("qa-feedback").innerHTML = `
+        <div class="calc-box" style="background:${isRight ? 'var(--success-bg)' : 'var(--danger-bg)'}; border-color:${isRight ? 'var(--success)' : 'var(--danger)'};">
+          <strong>${isRight ? 'Tepat! Level kesulitan disesuaikan.' : 'Kurang Tepat. Kunci: ' + letters[q.answer]}</strong>
+          <p style="margin-top:6px;">${q.distractors[q.answer]}</p>
+          ${chosen !== q.answer ? `<p style="margin-top:4px;"><b>Alasan opsi Anda salah:</b> ${q.distractors[chosen]}</p>` : ""}
+          <p style="margin-top:8px;"><b>HACEP Ringkas:</b> ${q.hacep.ringkasan}</p>
+        </div>
+        <div style="margin-top:12px; text-align:right;">
+          <button class="btn btn-primary" id="btn-qa-next">Soal Berikutnya</button>
+        </div>
+      `;
+      document.getElementById("btn-qa-next").addEventListener("click", nextQaQuestion);
+    });
+  });
+}
+
+document.getElementById("btn-open-upload").addEventListener("click", () => {
+  document.getElementById("upload-modal").classList.add("open");
+  renderUploadedList();
+});
+document.getElementById("btn-close-upload").addEventListener("click", () => document.getElementById("upload-modal").classList.remove("open"));
+document.getElementById("btn-done-upload").addEventListener("click", () => document.getElementById("upload-modal").classList.remove("open"));
+
+function renderUploadedList() {
+  const list = document.getElementById("uploaded-files-list");
+  if (!STATE.uploadedDocs.length) {
+    list.innerHTML = `<span style="font-size:12.5px; color:var(--muted);">Belum ada file materi yang diunggah.</span>`;
+    return;
+  }
+  list.innerHTML = STATE.uploadedDocs.map((d) => `
+    <div class="domain-box" style="margin:0; padding:8px 12px; display:flex; justify-content:space-between; align-items:center;">
+      <span style="font-size:13px; font-weight:600;">${d.name} (${d.questions.length} soal & kartu HACEP dibuat)</span>
+    </div>
+  `).join("");
+}
+
+document.getElementById("btn-clear-uploads").addEventListener("click", () => {
+  STATE.uploadedDocs = [];
+  savePersistence();
+  renderUploadedList();
+});
+
+document.getElementById("material-file-input").addEventListener("change", async (e) => {
+  const files = Array.from(e.target.files || []);
+  const statusEl = document.getElementById("upload-status");
+  for (const file of files) {
+    statusEl.textContent = `Membaca & mengekstrak ${file.name}...`;
+    try {
+      const text = await extractTextFromFile(file);
+      const questions = generateQuestionsFromText(file.name, text);
+      STATE.uploadedDocs.push({ name: file.name, questions });
+      savePersistence();
+    } catch (err) {
+      statusEl.textContent = `Gagal memproses ${file.name}: ${err.message}`;
+    }
+  }
+  statusEl.textContent = "Ekstraksi materi selesai! Soal dan HACEP siap digunakan.";
+  renderUploadedList();
+});
+
+async function extractTextFromFile(file) {
+  const ext = file.name.split(".").pop().toLowerCase();
+  const buf = await file.arrayBuffer();
+
+  if (ext === "txt") return new TextDecoder().decode(buf);
+  if (ext === "pdf" && window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    let out = "";
+    for (let i = 1; i <= Math.min(pdf.numPages, 40); i++) {
+      const page = await pdf.getPage(i);
+      const tc = await page.getTextContent();
+      out += tc.items.map(it => it.str).join(" ") + "
+";
+    }
+    return out;
+  }
+  if ((ext === "docx" || ext === "doc") && window.mammoth) {
+    const res = await mammoth.extractRawText({ arrayBuffer: buf });
+    return res.value || "";
+  }
+  if ((ext === "xlsx" || ext === "xls") && window.XLSX) {
+    const wb = XLSX.read(buf, { type: "array" });
+    return wb.SheetNames.map(n => XLSX.utils.sheet_to_txt(wb.Sheets[n])).join("
+");
+  }
+  if ((ext === "pptx" || ext === "ppt") && window.JSZip) {
+    const zip = await JSZip.loadAsync(buf);
+    const slideFiles = Object.keys(zip.files).filter(k => k.startsWith("ppt/slides/slide") && k.endsWith(".xml"));
+    let out = "";
+    for (const s of slideFiles) {
+      const xml = await zip.files[s].async("string");
+      out += xml.replace(/<[^>]+>/g, " ") + "
+";
+    }
+    return out;
+  }
+  return new TextDecoder().decode(buf);
+}
+
+function generateQuestionsFromText(fileName, rawText) {
+  const sentences = rawText
+    .replace(/\s+/g, " ")
+    .split(/(?<=[.!?])\s+/)
+    .map(s => s.trim())
+    .filter(s => s.length >= 45 && s.length <= 280);
+
+  const sample = sentences.slice(0, 12);
+  if (!sample.length) {
+    sample.push(`Materi dari dokumen ${fileName} membahas prinsip farmakoterapi, parameter klinis, dan keamanan penggunaan obat.`);
+  }
+
+  return sample.map((sent, idx) => {
+    const d1 = sample[(idx + 1) % sample.length] || "Penyesuaian dosis tidak diperlukan pada gangguan organ";
+    const d2 = sample[(idx + 2) % sample.length] || "Penghentian terapi lini pertama tanpa evaluasi parameter lab";
+    const d3 = sample[(idx + 3) % sample.length] || "Pemberian kombinasi obat yang bersifat nefrotoksik aditif";
+    const d4 = sample[(idx + 4) % sample.length] || "Pemantauan efektivitas hanya dilakukan setelah 6 bulan";
+
+    return {
+      domain: "Materi Upload Pengguna",
+      topic: fileName.replace(/\.[^.]+$/, ""),
+      diff: "sedang",
+      kind: /\d+(\.|,)\d+|mg|mL|ppm|%/.test(sent) ? "hitungan" : "nonhitungan",
+      aspect: "Penguasaan Materi",
+      vignette: `Berdasarkan kajian klinis dan kefarmasian yang tertuang dalam materi "${fileName}", pernyataan analisis yang paling tepat terkait parameter, mekanisme, atau tata laksana berikut adalah...`,
+      options: [
+        sent.slice(0, 115) + (sent.length > 115 ? "..." : ""),
+        d1.slice(0, 95) + " (konteks tidak sesuai)",
+        d2.slice(0, 95) + " (bukan lini utama)",
+        d3.slice(0, 95) + " (risiko interaksi)",
+        d4.slice(0, 95) + " (interval keliru)"
+      ],
+      answer: 0,
+      distractors: [
+        `Benar: Pernyataan ini sesuai langsung dengan konsep kunci pada materi "${fileName}".`,
+        "Pengecoh menggabungkan konteks dari bagian lain yang tidak tepat secara klinis.",
+        "Bukan merupakan intervensi lini pertama berdasarkan referensi materi.",
+        "Berisiko meningkatkan toksisitas atau interaksi obat yang merugikan.",
+        "Interval pemantauan dan evaluasi klinis tidak sesuai standar."
+      ],
+      hacep: {
+        ringkasan: sent,
+        mekanisme: `Disarikan dari dokumen unggahan: ${fileName}.`,
+        dosis: "Rujuk tabel dosis & penyesuaian klirens pada dokumen sumber.",
+        eso: "Pantau parameter laboratorium & tanda klinis sesuai materi.",
+        ki: "Hindari kombinasi agen nefrotoksik/kontraindikasi absolut.",
+        rumus: "Gunakan parameter diagnostik standar yang tercantum pada materi.",
+        poin: sent
+      }
+    };
+  });
+}
+
+document.querySelectorAll(".nav-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    tab.classList.add("active");
+    document.getElementById(tab.dataset.tab).classList.add("active");
+    if (tab.dataset.tab === "tab-hacep") refreshHacepDeck();
+    if (tab.dataset.tab === "tab-qa" && !STATE.qaCurrent) nextQaQuestion();
+  });
+});
+
+document.getElementById("btn-reset-history").addEventListener("click", () => {
+  if (confirm("Reset seluruh riwayat soal yang sudah dikerjakan?")) {
+    STATE.seenIds.clear();
+    savePersistence();
+    alert("Riwayat soal berhasil direset.");
+  }
+});
+
+renderBlueprint();
+savePersistence();
+</script>
+</body>
+</html>
